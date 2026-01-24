@@ -1,0 +1,312 @@
+﻿@using Pharmacy_Management_Frontend.Models.DTO
+
+@model List<CartDto>
+
+@{
+
+    ViewData["Title"] = "Cart & Prescription";
+
+    decimal itemTotal = Model?.Sum(m => m.Quantity * m.Price) ?? 0;
+
+    // CHANGE 1: Define a variable to check if the cart is empty
+
+    bool isCartEmpty = Model == null || !Model.Any();
+
+}
+
+@* CHANGE 2: Added 'id' and 'data-is-empty' attribute to this div *@
+<div class="content" id="cartContainer" data-is-empty="@isCartEmpty.ToString().ToLower()">
+    <div class="container-fluid py-5">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0" style="color: white;"><i class="bi bi-cart3"></i> Your Cart</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="medicinesList">
+
+                            @if (!isCartEmpty)
+
+                            {
+
+                                @foreach (var medicine in Model)
+
+                                {
+
+                                    var itemPrice = medicine.Quantity * medicine.Price;
+                                    <div class="medicine-card mb-3 p-3 border rounded shadow-sm" data-id="@medicine.MedicineId">
+                                        <div class="row align-items-center">
+                                            <div class="col-auto medicine-icon">
+
+                                                @if (!string.IsNullOrEmpty(medicine.ImagePath))
+
+                                                {
+                                                    <img src="@($"{ViewBag.BackendUrl}{medicine.ImagePath}")"
+                                                         alt="@medicine.medicineName"
+                                                         style="width:45px;height:45px; object-fit: cover;" />
+
+                                                }
+                                            </div>
+
+                                            <div class="col">
+                                                <h6 class="mb-1 fw-bold text-dark">@medicine.medicineName</h6>
+                                            </div>
+
+                                            <div class="col-auto text-center px-3">
+                                                <small class="d-block text-muted">Qty</small>
+                                                <strong class="cart-qty" id="qty-@medicine.MedicineId">@medicine.Quantity</strong>
+                                            </div>
+
+                                            <div class="col-auto text-end px-3">
+                                                <small class="d-block text-muted">Price</small>
+                                                <strong class="text-primary">₹@itemPrice.ToString("0.00")</strong>
+                                            </div>
+
+                                            <div class="col-auto">
+                                                <button class="btn btn-sm btn-outline-danger update-qty" data-id="@medicine.MedicineId" data-change="-1">
+                                                    <i class="bi bi-dash"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-success update-qty" data-id="@medicine.MedicineId" data-change="1">
+                                                    <i class="bi bi-plus"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                }
+
+                            }
+
+                            else
+
+                            {
+
+                                @* Empty State UI *@
+                                <div class="text-center py-4">
+                                    <i class="bi bi-cart-x text-muted" style="font-size: 3rem;"></i>
+                                    <p class="text-muted">Your cart is empty. Please add items to proceed.</p>
+                                    <a href="/Medicine/Index" class="btn btn-outline-primary btn-sm">Browse Medicines</a>
+                                </div>
+
+                            }
+
+                            <div class="row mt-4">
+                                <div class="col-6"><h5>Subtotal:</h5></div>
+                                <div class="col-6 text-end">
+                                    <h5 class="text-primary">₹@itemTotal.ToString("0.00")</h5>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-6"><h5>Delivery Charges:</h5></div>
+                                <div class="col-6 text-end"><h5 class="text-success">FREE</h5></div>
+                            </div>
+                            <hr>
+                            <div class="row">
+                                <div class="col-6"><h4 class="fw-bold">Total:</h4></div>
+                                <div class="col-6 text-end">
+                                    <h4 class="text-success fw-bold">₹@itemTotal.ToString("0.00")</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 sticky-top">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0" style="color: white;"><i class="bi bi-file-earmark-pdf"></i> Upload Prescription</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="prescriptionForm">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Select Prescription File</label>
+                                <input type="file" class="form-control" id="prescriptionFile" accept=".pdf,.jpg,.png,.jpeg" required @(isCartEmpty ? "disabled" : "")>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Customer Name</label>
+                                <input class="form-control" id="userCustomer" required @(isCartEmpty ? "disabled" : "")>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Doctor's Name</label>
+                                <input type="text" class="form-control" id="userDoctor" placeholder="Enter doctor's name" required @(isCartEmpty ? "disabled" : "")>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Additional Notes</label>
+<textarea class="form-control" id="notes" rows="3" @(isCartEmpty ? "disabled" : "")></textarea>
+                            </div>
+                            <div class="d-grid">
+                                <button type="button" class="btn btn-success btn-lg fw-bold" id="proceedBtn" @(isCartEmpty ? "disabled" : "")>
+                                    <i class="bi bi-arrow-right"></i> PROCEED
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+
+        $(document).ready(function () {
+
+            const userId = sessionStorage.getItem("userId");
+
+            const apiBaseUrl = "https://localhost:7225/";
+
+            // JS CHANGE: Update the 'Browse Medicines' button link to redirect to /Home/Index
+
+            $('a.btn-outline-primary:contains("Browse Medicines")').attr("href", "/Home/Index");
+
+            $('.update-qty').on('click', function () {
+
+                const medId = $(this).data('id');
+
+                const change = parseInt($(this).data('change'));
+
+                const currentQty = parseInt($(`#qty-${medId}`).text());
+
+                if (currentQty + change < 1) {
+
+                    if (confirm("Remove this item from cart?")) {
+
+                        removeItem(medId);
+
+                    }
+
+                    return;
+
+                }
+
+                updateCart(medId, change);
+
+            });
+
+            function updateCart(medId, change) {
+
+                $.ajax({
+
+                    url: `${apiBaseUrl}api/cart/add?customerId=${userId}&medicineId=${medId}&quantity=${change}`,
+
+                    type: 'POST',
+
+                    success: function () {
+
+                        location.reload();
+
+                    }
+
+                });
+
+            }
+
+            function removeItem(medId) {
+
+                $.ajax({
+
+                    url: `${apiBaseUrl}api/cart/remove?customerId=${userId}&medicineId=${medId}`,
+
+                    type: 'DELETE',
+
+                    success: function () {
+
+                        location.reload();
+
+                    }
+
+                });
+
+            }
+
+            $('#proceedBtn').on('click', function () {
+
+                // JS CHANGE: Check if cart is empty using the data attribute
+
+                const isCartEmpty = $('#cartContainer').data('is-empty');
+
+                if (isCartEmpty) {
+
+                    alert("Cannot proceed: Your cart is empty.");
+
+                    window.location.href = "/Home/Index"; // Redirect user
+
+                    return;
+
+                }
+
+                const $btn = $(this);
+
+                const file = $('#prescriptionFile')[0].files[0];
+
+                const customerName = $('#userCustomer').val();
+
+                const doctor = $('#userDoctor').val();
+
+                if (!file || !doctor || !customerName || !userId) {
+
+                    alert("Please fill all fields and ensure you are logged in.");
+
+                    return;
+
+                }
+
+                const formData = new FormData();
+
+                formData.append("CustomerId", userId);
+
+                formData.append("CustomerName", customerName);
+
+                formData.append("DoctorName", doctor);
+
+                formData.append("Status", "Pending");
+
+                formData.append("ImageFile", file);
+
+                $btn.prop('disabled', true).text("Uploading...");
+
+                $.ajax({
+
+                    url: "https://localhost:7225/api/Prescription/upload",
+
+                    type: "POST",
+
+                    data: formData,
+
+                    processData: false,
+
+                    contentType: false,
+
+                    success: function (response) {
+
+                        if (response && response.id) {
+
+                            sessionStorage.setItem("currentPrescriptionId", response.id);
+
+                            window.location.href = '/Prescription/timer';
+
+                        }
+
+                    },
+
+                    error: function (xhr) {
+
+                        $btn.prop('disabled', false).text("PROCEED");
+
+                        console.error(xhr.responseText);
+
+                        alert("Upload Error: Check console for details.");
+
+                    }
+
+                });
+
+            });
+
+        });
+    </script>
+
+}

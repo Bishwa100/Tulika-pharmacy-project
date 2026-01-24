@@ -1,0 +1,315 @@
+﻿@{
+    ViewData["Title"] = "Medicine";
+    Layout = "_PharmacistLayout";
+}
+
+<div class="content">
+    <main class="main" role="main">
+        <div class="d-flex align-items-start justify-content-between mb-3">
+            <div>
+                <h2 class="page-title">Medicines</h2>
+            </div>
+            <button class="btn btn-primary" id="addMedBtn" data-bs-toggle="modal" data-bs-target="#medicineModal">
+                <i class="fas fa-plus"></i> Add Medicine
+            </button>
+        </div>
+
+        <section class="panel">
+            <div style="overflow:auto">
+                <table class="blue-table" id="medTable">
+                    <thead>
+                        <tr>
+                            <th style="width:70px">#</th>
+                            <th>Name</th>
+                            <th style="width:160px">Category</th>
+                            <th style="width:120px; text-align:right">Price (₹)</th>
+                            <th style="width:90px; text-align:right">Stock</th>
+                            <th style="width:150px">Expiry</th>
+                            <th style="width:160px; text-align:center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="medTbody">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal fade" id="medicineModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded">
+                <form id="medicineForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalTitle">Add Medicine</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="medId">
+                        <div class="mb-3">
+                            <label class="form-label">Medicine Name</label>
+                            <input id="medName" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Category</label>
+                            <select id="medCategory" class="form-select" required>
+                                <option value="Tablet">Tablet</option>
+                                <option value="Syrup">Syrup</option>
+                                <option value="Injection">Injection</option>
+                            </select>
+                        </div>
+                        <div class="row">
+                            <div class="col">
+                                <div class="mb-3">
+                                    <label class="form-label">Price</label>
+                                    <input id="medPrice" type="number" step="0.01" class="form-control" required min="0">
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="mb-3">
+                                    <label class="form-label">Stock</label>
+                                    <input id="medStock" type="number" class="form-control" required min="0">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Expiry</label>
+                            <input id="medExpiry" type="date" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Medicine Image</label>
+                            <input name="ImageFile" type="file" id="medImage" class="form-control" accept=".png,.jpg,.jpeg">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" onclick="saveMedicine()">Save Medicine</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        /* ================= GLOBAL CONFIG ================= */
+        const API_BASE = "https://localhost:7225/";
+        const MED_API = API_BASE + "api/Medicine";
+        const JWT_TOKEN = sessionStorage.getItem("token");
+
+        /* ================= PAGE INIT ================= */
+        $(document).ready(function () {
+            // 1. Set minimum expiry date to Today
+            const today = new Date().toISOString().split('T')[0];
+            $("#medExpiry").attr("min", today);
+
+            if ($("#medTbody").length) {
+                if (!JWT_TOKEN) {
+                    console.error("JWT missing – admin actions disabled");
+                    return;
+                }
+                loadMedicines();
+                loadLowStock();
+            }
+
+            // 2. Clear modal form when clicking "Add Medicine"
+            $("#addMedBtn").on("click", function() {
+                $("#medicineForm")[0].reset();
+                $("#medId").val("");
+                $("#modalTitle").text("Add Medicine");
+            });
+
+            if ($(".update-qty").length) {
+                initCartLogic();
+            }
+        });
+
+        /* ================= ADMIN MEDICINE ================= */
+        async function loadMedicines() {
+            try {
+                const res = await fetch(MED_API);
+                const data = await res.json();
+                let rows = "";
+
+                data.forEach((m, i) => {
+                    rows += `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${m.medicineName}</td>
+                        <td>${m.category}</td>
+                        <td>₹${m.price}</td>
+                        <td>${m.stockQuantity}</td>
+                        <td>${new Date(m.expiryDate).toLocaleDateString()}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="editMed('${m.medicineId}')">Edit</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteMed('${m.medicineId}')">Delete</button>
+                        </td>
+                    </tr>`;
+                });
+
+                $("#medTbody").html(rows);
+            } catch (e) {
+                console.error("Load medicines error:", e);
+            }
+        }
+
+        async function saveMedicine() {
+            if (!JWT_TOKEN) {
+                alert("Unauthorized. Please login again.");
+                return;
+            }
+
+            // --- VALIDATION LOGIC ---
+            const stockVal = parseInt($("#medStock").val());
+            const expiryVal = $("#medExpiry").val();
+            const todayDate = new Date().toISOString().split('T')[0];
+
+            if (stockVal < 0) {
+                alert("Enter valid stock (Negative values not allowed).");
+                return;
+            }
+
+            if (expiryVal < todayDate) {
+                alert("Expiry date cannot be before today.");
+                return;
+            }
+            // ------------------------
+
+            const medId = $("#medId").val();
+            const isUpdate = medId !== "";
+
+            try {
+                if (isUpdate) {
+                    const payload = {
+                        medicineId: medId,
+                        medicineName: $("#medName").val(),
+                        category: $("#medCategory").val(),
+                        price: parseFloat($("#medPrice").val()),
+                        stockQuantity: stockVal,
+                        expiryDate: expiryVal
+                    };
+
+                    const res = await fetch(`${MED_API}/${medId}`, {
+                        method: "PUT",
+                        headers: {
+                            "Authorization": `Bearer ${JWT_TOKEN}`,
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!res.ok) throw await res.text();
+                    alert("Medicine updated");
+                }
+                else {
+                    const formData = new FormData();
+                    formData.append("MedicineName", $("#medName").val());
+                    formData.append("Category", $("#medCategory").val());
+                    formData.append("Price", $("#medPrice").val());
+                    formData.append("StockQuantity", stockVal);
+                    formData.append("ExpiryDate", expiryVal);
+
+                    const img = $("#medImage")[0]?.files[0];
+                    if (img) formData.append("ImageFile", img);
+
+                    const res = await fetch(MED_API, {
+                        method: "POST",
+                        headers: { "Authorization": `Bearer ${JWT_TOKEN}` },
+                        body: formData
+                    });
+
+                    if (!res.ok) throw await res.text();
+                    alert("Medicine added");
+                }
+
+                location.reload();
+            }
+            catch (err) {
+                console.error("Error saving medicine:", err);
+                alert("Error saving medicine. Check console.");
+            }
+        }
+
+        async function editMed(id) {
+            try {
+                const response = await fetch(`${MED_API}/${id}`);
+                if (!response.ok) throw new Error("Could not fetch medicine details");
+
+                const med = await response.json();
+
+                $("#medId").val(med.medicineId);
+                $("#medName").val(med.medicineName);
+                $("#medCategory").val(med.category);
+                $("#medPrice").val(med.price);
+                $("#medStock").val(med.stockQuantity);
+
+                if(med.expiryDate) {
+                    $("#medExpiry").val(med.expiryDate.split('T')[0]);
+                }
+
+                $("#modalTitle").text("Update Medicine");
+
+                const medModal = new bootstrap.Modal(document.getElementById('medicineModal'));
+                medModal.show();
+            } catch (error) {
+                console.error("Edit error:", error);
+                alert("Error fetching medicine details.");
+            }
+        }
+
+        async function deleteMed(id) {
+            if (!confirm("Delete medicine?")) return;
+
+            await fetch(`${MED_API}/${id}`, {
+                method: "DELETE",
+                headers: { "Authorization": `Bearer ${JWT_TOKEN}` }
+            });
+
+            loadMedicines();
+        }
+
+        async function loadLowStock() {
+            const res = await fetch(MED_API, {
+                headers: { "Authorization": `Bearer ${JWT_TOKEN}` }
+            });
+            const data = await res.json();
+            $("#lowStockCount").text(data.filter(x => x.stockQuantity < 10).length);
+        }
+
+        /* ================= CART ================= */
+        function initCartLogic() {
+            const userId = sessionStorage.getItem("userId");
+
+            $(".update-qty").on("click", function () {
+                const medId = $(this).data("id");
+                const change = parseInt($(this).data("change"));
+                const qty = parseInt($(`#qty-${medId}`).text()) || 0;
+
+                if (!userId) return alert("Login required");
+
+                if (qty + change < 1) {
+                    if (confirm("Remove item?")) removeItem(medId, userId);
+                } else {
+                    updateCart(medId, change, userId);
+                }
+            });
+        }
+
+        function updateCart(medId, change, userId) {
+            $.post(`${API_BASE}api/cart/add`, null, {
+                customerId: userId,
+                medicineId: medId,
+                quantity: change
+            }).done(() => location.reload());
+        }
+
+        function removeItem(medId, userId) {
+            $.ajax({
+                url: `${API_BASE}api/cart/remove?customerId=${userId}&medicineId=${medId}`,
+                type: "DELETE",
+                success: () => location.reload()
+            });
+        }
+    </script>
+}

@@ -1,0 +1,227 @@
+﻿@{
+    ViewData["Title"] = "Pharmacist Page";
+    Layout = "_AdminLayout";
+}
+
+<div class="content">
+    <div id="pharmacist" class="section">
+        <div class="header d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-user-nurse"></i> Pharmacist Management</h1>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#pharmacistModal">
+                <i class="fas fa-plus"></i> Add Pharmacist
+            </button>
+        </div>
+
+        <div class="card shadow">
+            <div class="card-header bg-dark text-white">Pharmacist List</div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Specialization</th>
+                            <th>Status</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pharmacistTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="pharmacistModal" tabindex="-1" aria-labelledby="modalTitle" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="modalTitle">Add Pharmacist</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="pharmacistForm">
+                        <div class="mb-3">
+                            <label class="form-label">Name</label>
+                            <input type="text" class="form-control" id="pharmacistName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" id="pharmacistEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Password</label>
+                            <input type="password" class="form-control" id="pharmacistPassword" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Specialization</label>
+                            <input type="text" class="form-control" id="pharmacistSpecialization" placeholder="e.g., Clinical Pharmacy">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Phone</label>
+                            <input type="tel" class="form-control" id="pharmacistPhone" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-control" id="pharmacistStatus">
+                                <option value="Active">Active</option>
+                                
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="savePharmacist()">Save Pharmacist</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const API_URL = "https://localhost:7225/api/AdminPharmacist";
+        const TOKEN = sessionStorage.getItem("JWT") || "@Context.Session.GetString("JWT")";
+
+        $(document).ready(function () {
+            loadPharmacists();
+        });
+
+        // ================= LOAD DATA =================
+        // ================= LOAD DATA =================
+        function loadPharmacists() {
+            $.ajax({
+                url: API_URL,
+                type: "GET",
+                headers: { "Authorization": "Bearer " + TOKEN },
+                success: function (data) {
+                    let rows = "";
+                    if (!data || data.length === 0) {
+                        rows = `<tr><td colspan="6" class="text-center">No pharmacists found</td></tr>`;
+                    } else {
+                        data.forEach(ph => {
+                            // Determine what the "next" status will be for the toggle
+                            const nextStatus = ph.status === "Active" ? "Inactive" : "Active";
+                            const toggleIcon = ph.status === "Active" ? "fa-user-slash text-warning" : "fa-user-check text-success";
+
+                            rows += `
+                            <tr>
+                                <td>${ph.name}</td>
+                                <td>${ph.email}</td>
+                                <td>${ph.phone}</td>
+                                <td>${ph.specialization ?? "N/A"}</td>
+                                <td>
+                                    <span class="badge ${ph.status === "Active" ? "bg-success" : "bg-danger"}">
+                                        ${ph.status}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm  border-0" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <i class="fas fa-cog" style="font-size: 1.2rem;"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow border-0 no-hover">
+                                            <li>
+                                                <h6 class="dropdown-header">Settings</h6>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item d-flex align-items-center" href="javascript:void(0)"
+                                                   onclick="updateStatus('${ph.phId}', '${nextStatus}', '${ph.name}', '${ph.specialization}', '${ph.phone}')">
+                                                    <i class="fas ${toggleIcon} me-3"></i> Set as ${nextStatus}
+                                                </a>
+                                            </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <a class="dropdown-item text-danger d-flex align-items-center" href="javascript:void(0)" onclick="deletePharmacist('${ph.phId}')">
+                                                    <i class="fas fa-trash-alt me-3"></i> Delete
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>`;
+                        });
+                    }
+                    $("#pharmacistTableBody").html(rows);
+                },
+                error: function () {
+                    $("#pharmacistTableBody").html(`<tr><td colspan="6" class="text-danger text-center">Load failed</td></tr>`);
+                }
+            });
+        }
+
+        // ================= UPDATE STATUS (TOGGLE) =================
+        function updateStatus(id, newStatus, name, spec, phone) {
+            const updateData = {
+                Name: name,
+                Specialization: spec,
+                Phone: phone,
+                Status: newStatus
+            };
+
+            $.ajax({
+                url: `${API_URL}/${id}`,
+                type: "PUT",
+                contentType: "application/json",
+                headers: { "Authorization": "Bearer " + TOKEN },
+                data: JSON.stringify(updateData),
+                success: function () {
+                    loadPharmacists(); // Refresh table to reflect changes
+                },
+                error: function (xhr) {
+                    console.error(xhr.responseText);
+                    alert("Failed to update status.");
+                }
+            });
+        }
+
+        // ================= SAVE NEW =================
+        function savePharmacist() {
+            const data = {
+                Name: $('#pharmacistName').val(),
+                Email: $('#pharmacistEmail').val(),
+                Password: $('#pharmacistPassword').val(),
+                Specialization: $('#pharmacistSpecialization').val(),
+                Phone: $('#pharmacistPhone').val(),
+                Status: $('#pharmacistStatus').val(),
+                Role: "Pharmacist"
+            };
+
+            $.ajax({
+                url: API_URL,
+                type: "POST",
+                contentType: "application/json",
+                headers: { "Authorization": "Bearer " + TOKEN },
+                data: JSON.stringify(data),
+                success: function () {
+                    alert("Pharmacist saved successfully");
+                    $('#pharmacistModal').modal('hide');
+                    $('#pharmacistForm')[0].reset();
+                    loadPharmacists();
+                },
+                error: function (xhr) {
+                    alert("Save failed: " + xhr.responseText);
+                }
+            });
+        }
+
+        // ================= DELETE =================
+        function deletePharmacist(id) {
+            if (!confirm("Are you sure you want to delete this pharmacist? This action cannot be undone.")) return;
+
+            $.ajax({
+                url: `${API_URL}/${id}`,
+                type: "DELETE",
+                headers: { "Authorization": "Bearer " + TOKEN },
+                success: function () {
+                    loadPharmacists();
+                },
+                error: function() {
+                    alert("Delete failed.");
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,210 @@
+﻿@* @model Pharmacy_Management_Backend.Models.DTO.AdminDashboardDto
+
+@{
+
+    ViewData["Title"] = "Dashboard Page";
+
+    Layout = "_AdminLayout";
+
+}
+ 
+<div class="row">
+<div class="col-md-3">
+<div class="stat-card shadow-sm p-3 mb-5 bg-white rounded">
+<h5 class="text-muted">Total Customers</h5>
+<h2 class="fw-bold">@Model.TotalCustomers</h2>
+</div>
+</div>
+ 
+    <div class="col-md-3">
+<div class="stat-card shadow-sm p-3 mb-5 bg-white rounded">
+<h5 class="text-muted">Orders Completed</h5>
+<h2 class="fw-bold">@Model.TotalPaymentsCount</h2>
+</div>
+</div>
+ 
+    <div class="col-md-3">
+<div class="stat-card shadow-sm p-3 mb-5 bg-success text-white rounded">
+<h5>Total Revenue</h5>
+<h2>
+<span>₹</span>
+<span>@Model.TotalRevenue.ToString("N2")</span> 
+</h2>
+</div>
+</div>
+ 
+    <div class="col-md-3">
+<div class="stat-card shadow-sm p-3 mb-5 bg-white rounded">
+<h5 class="text-muted">Active Pharmacists</h5>
+<h2 class="fw-bold">@Model.TotalPharmacists</h2>
+</div>
+</div>
+</div> *@
+
+@model Pharmacy_Management_Backend.Models.DTO.AdminDashboardDto
+
+@{
+
+    ViewData["Title"] = "Admin Dashboard";
+
+    Layout = "_AdminLayout";
+
+}
+
+<div class="row">
+    <div class="col-md-3">
+        <div class="stat-card shadow-sm p-3 mb-4 bg-white rounded text-center">
+            <h5 class="text-muted">Total Customers</h5>
+            <h2 class="fw-bold text-primary">@Model.TotalCustomers</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card shadow-sm p-3 mb-4 bg-white rounded text-center">
+            <h5 class="text-muted">Orders Completed</h5>
+            <h2 class="fw-bold text-primary">@Model.TotalPaymentsCount</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card shadow-sm p-3 mb-4 bg-success text-white rounded text-center">
+            <h5>Total Revenue</h5>
+            <h2 class="fw-bold">₹ @Model.TotalRevenue.ToString("N2")</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card shadow-sm p-3 mb-4 bg-white rounded text-center">
+            <h5 class="text-muted">Active Pharmacists</h5>
+            <h2 class="fw-bold text-primary">@Model.TotalPharmacists</h2>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card shadow-sm p-4 bg-white rounded">
+            <h5 class="text-muted mb-4 fw-bold">Sales Performance by Category</h5>
+            <div id="chartContainer" style="height: 400px; position: relative;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            renderChart();
+
+        });
+
+        async function renderChart() {
+
+            try {
+
+                // IMPORTANT: Ensure this port matches your running API port (7225 in your Swagger)
+
+                const apiUrl = 'https://localhost:7225/api/AdminDashboard/category-sales';
+
+                const response = await fetch(apiUrl, {
+
+                    method: 'GET',
+
+                    headers: {
+
+                        'Accept': 'application/json',
+
+                        // Add Authorization header if your controller has [Authorize]
+
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+
+                    }
+
+                });
+
+                if (!response.ok) {
+
+                    throw new Error('API Error: ' + response.status);
+
+                }
+
+                const data = await response.json();
+
+                const labels = data.map(item => item.categoryName);
+
+                const values = data.map(item => item.totalSales);
+
+                const ctx = document.getElementById('categoryChart').getContext('2d');
+
+                new Chart(ctx, {
+
+                    type: 'bar',
+
+                    data: {
+
+                        labels: labels,
+
+                        datasets: [{
+
+                            label: 'Revenue (₹)',
+
+                            data: values,
+
+                            backgroundColor: [
+
+                                'rgba(78, 115, 223, 0.7)',
+
+                                'rgba(28, 200, 138, 0.7)',
+
+                                'rgba(54, 185, 204, 0.7)'
+
+                            ],
+
+                            borderColor: '#fff',
+
+                            borderWidth: 1,
+
+                            borderRadius: 5
+
+                        }]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        maintainAspectRatio: false,
+
+                        scales: {
+
+                            y: {
+
+                                beginAtZero: true,
+
+                                ticks: { callback: (v) => '₹' + v.toLocaleString() }
+
+                            }
+
+                        }
+
+                    }
+
+                });
+
+            } catch (err) {
+
+                console.error("Failed to load chart:", err);
+
+                document.getElementById('chartContainer').innerHTML =
+
+                    `<p class="text-danger text-center">Unable to load chart data. Error: ${err.message}</p>`;
+
+            }
+
+        }
+    </script>
+
+}

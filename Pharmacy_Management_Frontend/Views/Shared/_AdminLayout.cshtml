@@ -1,0 +1,89 @@
+﻿<!DOCTYPE html>
+
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - WebApplication1</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="~/css/admin_style.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/WebApplication1.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+</head>
+
+<body>
+    <header>
+        <!-- Left corner: logo + name -->
+        <div class="header-left d-flex align-items-center" ">
+            <button id="sidebarToggle" class="btn btn-light btn-sm" type="button"> ☰ </button>
+            <div class="d-flex align-items-center">
+                <img src="/images/logo.png" alt="Logo" width="40" height="40">
+                <span class="brand">PharmaCare</span>
+            </div>
+        </div>
+
+        <!-- Search bar -->
+        <!-- Right side: user profile -->
+        <div class="header-right">
+
+            <div class="dropdown ms-auto">
+                <button class="btn btn-outline-light dropdown-toggle d-flex align-items-center"
+                        type="button"
+                        id="userDropdown"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false">
+                    <i class="bi bi-person-circle fs-5 me-2"></i>
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <a class="dropdown-item text-danger" href="@Url.Action("LoginAndSignup", "Auth")" id="logoutBtn">
+                            <i class="bi bi-box-arrow-right me-2"></i> Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </header>
+
+    <div class="admin-wrapper">
+        <nav class="sidebar" id="sidebar">
+            <ul class="sidebar-menu">
+                <li><a href="@Url.Action("admin", "Home")" class="nav-link"><i class="bi bi-speedometer2 me-2"></i> Dashboard</a></li>
+                <li><a href="@Url.Action("pharmacist", "Home")" class="nav-link"><i class="bi bi-person-badge me-2"></i> Pharmacists</a></li>
+                @* <li><a class="nav-link" data-section="users"><i class="fas fa-users"></i> Users</a></li> *@
+                <li><a href="@Url.Action("admin_payment", "Payment")" class="nav-link"><i class="bi bi-credit-card me-2"></i> Payments</a></li>
+                <li><a href="@Url.Action("analytics", "Home")" class="nav-link"><i class="bi bi-graph-up me-2"></i> Analytics</a></li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="footer bg-dark text-light">
+        <div class="container d-flex justify-content-center align-items-center">
+            <span class="small text-muted">© 2025–2026 PharmaCare.com</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/admin_script.js" asp-append-version="true"></script>
+
+    <script>
+        $(document).ready(function () {
+            $("#sidebarToggle").on("click", function() {
+                // Toggles the 'active' class which sets margin-left: -250px
+                $("#sidebar").toggleClass("active");
+            });
+        });
+    </script>
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

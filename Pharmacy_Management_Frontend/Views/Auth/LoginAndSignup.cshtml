@@ -1,0 +1,117 @@
+﻿@{
+    ViewData["Title"] = "Login Page";
+    Layout = "_AuthLayout";
+}
+
+<div class="header-title">Your Health, Our Priority – Welcome to PharmaCare</div>
+
+<div class="auth-wrapper">
+    <div class="container1" id="loginPage">
+        <form asp-controller="Auth" asp-action="LoginAndSignup" method="post" onsubmit="return validateLogin()">
+            <h2>Secure Login Portal</h2>
+
+            @if (TempData["Error"] != null)
+            {
+                <p class="msg text-danger" style="color: #d9534f; font-weight: bold;">@TempData["Error"]</p>
+            }
+            @if (TempData["Success"] != null)
+            {
+                <p class="msg text-success" style="color: #28a745; font-weight: bold;">@TempData["Success"]</p>
+            }
+
+            <input type="email" id="loginEmail" name="loginEmail" placeholder="Registered Email Address" required />
+            <input type="password" id="loginPass" name="loginPass" placeholder="Account Password" required />
+            <button class="log" type="submit">Access Account</button>
+
+            <p class="forgot" onclick="showForgot()">Forgot Password?</p>
+            <p class="toggle" onclick="showSignup()">New Customer? Create Your Account</p>
+        </form>
+    </div>
+
+    <div class="container1" id="signupPage" style="display:none;">
+        <form asp-controller="Auth" asp-action="Signup" method="post" onsubmit="return validateSignup()">
+            <h2>Create Your Account</h2>
+            <input type="text" name="signupName" placeholder="Full Name" required />
+            <input type="email" id="signupEmail" name="signupEmail" placeholder="Your Active Email Address" required />
+            <input type="password" id="signupPass" name="signupPass" placeholder="Create a Strong Password (8+ chars & special char)" required />
+            <input type="number" name="signupPhone" placeholder="Phone" />
+            <input type="text" name="signupAddress" placeholder="Address" />
+            <button class="log" type="submit">Register</button>
+            <p class="toggle" onclick="showLogin()">Already a Member? Login Here</p>
+        </form>
+    </div>
+
+    <div class="container1" id="forgotPage" style="display:none;">
+        <h2>Reset Password</h2>
+        <input type="email" id="forgotEmail" placeholder="Enter Registered Email" />
+        <input type="password" id="newPass" placeholder="Enter New Password" />
+        <button class="log" onclick="resetPassword()">Update Password</button>
+        <p class="toggle" onclick="showLogin()">Back to Login</p>
+    </div>
+</div>
+
+@if (Context.Session.GetString("UserId") != null)
+{
+    <script>
+        sessionStorage.setItem("token", "@Context.Session.GetString("JWT")");
+        sessionStorage.setItem("userId", "@Context.Session.GetString("UserId")");
+        sessionStorage.setItem("role", "@Context.Session.GetString("Role")");
+    </script>
+}
+
+@section Scripts {
+    <script>
+        // --- VALIDATION LOGIC ---
+
+        function validateLogin() {
+            const emailField = document.getElementById('loginEmail');
+            if(emailField) {
+                emailField.value = emailField.value.trim();
+            }
+            return true;
+        }
+
+        function validateSignup() {
+            const emailField = document.getElementById('signupEmail');
+            const passField = document.getElementById('signupPass');
+
+            // 1. Trim email
+            if(emailField) {
+                emailField.value = emailField.value.trim();
+            }
+
+            // 2. Password Regex
+            // FIX FOR RZ1005: Use @@ to escape the At symbol in Razor
+            const passRegex = /^(?=.*[!@@#$%^&*(),.?":{}|<>]).{8,}$/;
+
+            if (!passRegex.test(passField.value)) {
+                alert("Password must be at least 8 characters long and include at least one special character (e.g., @@, #, $, !).");
+                return false;
+            }
+            return true;
+        }
+
+        // --- NAVIGATION ---
+        function showSignup() {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('forgotPage').style.display = 'none';
+            document.getElementById('signupPage').style.display = 'block';
+        }
+
+        function showLogin() {
+            document.getElementById('signupPage').style.display = 'none';
+            document.getElementById('forgotPage').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'block';
+        }
+
+        function showForgot() {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('signupPage').style.display = 'none';
+            document.getElementById('forgotPage').style.display = 'block';
+        }
+
+        function resetPassword() {
+            alert("Password reset functionality to be implemented.");
+        }
+    </script>
+}

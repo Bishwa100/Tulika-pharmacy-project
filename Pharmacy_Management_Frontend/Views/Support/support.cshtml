@@ -1,0 +1,92 @@
+﻿@{
+
+    ViewData["Title"] = "Support";
+
+}
+<div class="content">
+@* We wrap everything in a div with specific inline padding to push it away from the sidebar and header *@
+<div class="support-page-container" style="padding: 40px 20px; background-color: #f8fafc; min-height: 100vh;">
+    <div class="layout" style="max-width: 1000px; margin: 0 auto;">
+
+        <main class="main">
+            <div class="main-inner">
+                <section class="card" style="padding: 30px; border-radius: 15px; border: none; box-shadow: 0 4px 20px rgba(0,0,0,0.05); margin-bottom: 30px; background: #fff;">
+                    <h2 class="card-title d-flex align-items-center gap-2 fw-bold" style="color: var(--royal-dark); margin-bottom: 20px;">
+                        <i class="bi bi-plus-circle text-primary"></i>
+
+                        Create Ticket
+                    </h2>
+
+                    <div style="background: var(--sky-bg); padding: 15px; border-radius: 10px; margin-bottom: 25px;">
+                        <h5 class="fw-bold mb-1" style="color: var(--royal);">Need Assistance?</h5>
+                        <p class="mb-0 text-muted">Describe your issue below. Our pharmacists usually respond within a few hours.</p>
+                    </div>
+
+                    <form id="ticketForm" class="needs-validation" novalidate>
+                        <div class="form-row" style="margin-bottom: 20px;">
+                            <label class="form-label fw-bold" for="issueDescription" style="display: block; margin-bottom: 8px;">Describe your Issue</label>
+<textarea id="issueDescription" class="form-control"
+          style="min-height: 120px; border-radius: 10px; padding: 12px; border: 2px solid #e2e8f0;"
+          placeholder="e.g., I received the wrong dosage of my medicine..." required></textarea>
+                            <div class="invalid-feedback">Please provide a brief description.</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2"
+                                id="submitBtn" style="padding: 10px 25px; border-radius: 8px; font-weight: 600; transition: all 0.3s;">
+                            <i class="bi bi-send"></i>
+                            <span>Raise Ticket</span>
+                            <span class="spinner-border spinner-border-sm ms-2 d-none" id="submitSpinner" role="status" aria-hidden="true"></span>
+                        </button>
+                    </form>
+                </section>
+
+                <section class="card" style="padding: 30px; border-radius: 15px; border: none; box-shadow: 0 4px 20px rgba(0,0,0,0.05); background: #fff;">
+                    <div class="ticket-header-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h2 class="card-title mb-0 d-flex align-items-center gap-2 fw-bold" style="color: var(--royal-dark);">
+                            <i class="bi bi-ticket-detailed text-primary"></i>
+
+                            Your Tickets
+                        </h2>
+                        <span class="badge rounded-pill" style="background: var(--royal); padding: 8px 15px;">
+                            <span id="ticketCount">0</span> Tickets Total
+                        </span>
+                    </div>
+
+                    <div class="table-wrapper" style="border-radius: 12px; overflow: hidden; border: 1px solid #eee;">
+                        <table class="table table-hover align-middle" style="margin-bottom: 0;">
+                            <thead style="background: #f8fafc;">
+                                <tr>
+                                    <th scope="col" style="padding: 15px; color: #64748b; font-size: 0.85rem; text-transform: uppercase;">#</th>
+                                    <th scope="col" style="padding: 15px; color: #64748b; font-size: 0.85rem; text-transform: uppercase;">Customer</th>
+                                    <th scope="col" style="padding: 15px; color: #64748b; font-size: 0.85rem; text-transform: uppercase;">Issue Description</th>
+                                    <th scope="col" style="padding: 15px; color: #64748b; font-size: 0.85rem; text-transform: uppercase;">Status</th>
+                                    @* <th scope="col" style="padding: 15px; color: #64748b; font-size: 0.85rem; text-transform: uppercase;">Resolved Date</th> *@
+                                </tr>
+                            </thead>
+                            <tbody id="ticketsBody">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="emptyState" style="text-align: center; padding: 40px 0; display: none;">
+                        <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+                        <p class="text-muted mt-2">No tickets yet. If you need help, raise your first ticket above.</p>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <div class="position-fixed bottom-0 end-0 p-4" style="z-index: 1080;">
+        <div id="successToast" class="toast align-items-center text-bg-success border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true" style="border-radius: 10px;">
+            <div class="d-flex">
+                <div class="toast-body p-3">
+                    <i class="bi bi-check-circle-fill me-2"></i><strong>Success!</strong> Ticket created successfully.
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+<script src="~/js/support.js"></script>

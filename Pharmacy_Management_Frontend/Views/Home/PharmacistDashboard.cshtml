@@ -1,0 +1,188 @@
+﻿@using Microsoft.AspNetCore.Http
+
+@{
+
+    ViewData["Title"] = "Pharmacist Dashboard";
+
+    Layout = "_PharmacistLayout";
+
+}
+
+<div class="content">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold">Pharmacist Dashboard</h3>
+            <button class="btn btn-outline-primary btn-sm" onclick="loadDashboardData()">
+                <i class="bi bi-arrow-clockwise"></i> Refresh Data
+            </button>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-3">
+                <div class="card shadow-sm p-3 border-start border-danger border-4">
+                    <h6 class="text-muted text-uppercase small fw-bold">Low Stock Items</h6>
+                    <h2 id="lowStockCount" class="text-danger fw-bold">0</h2>
+                    <small id="lowStockDetails" class="text-muted d-block text-truncate">Checking stock...</small>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card shadow-sm p-3 border-start border-warning border-4">
+                    <h6 class="text-muted text-uppercase small fw-bold">Pending Prescriptions</h6>
+                    <h2 id="pendingPresCount" class="text-warning fw-bold">0</h2>
+                    <small class="text-muted">Awaiting validation</small>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card shadow-sm p-3 border-start border-secondary border-4">
+                    <h6 class="text-muted text-uppercase small fw-bold">Expiring Soon</h6>
+                    <h2 id="expiringCount" class="text-dark fw-bold">0</h2>
+                    <small id="expiringDetails" class="text-muted d-block text-truncate">Within next 30 days</small>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card shadow-sm p-3 border-start border-info border-4">
+                    <h6 class="text-muted text-uppercase small fw-bold">Open Tickets</h6>
+                    <h2 id="openTicketsCount" class="text-info fw-bold">0</h2>
+                    <small class="text-muted">Support requests</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+
+        // Bridge session data to JavaScript
+
+        window.AppConfig = {
+
+            token: "@Context.Session.GetString("JWT")",
+
+            userId: "@Context.Session.GetString("UserId")",
+
+            backendBaseUrl: "https://localhost:7225/"
+
+        };
+
+        // Sync to storage for global script access
+
+        if (window.AppConfig.token) {
+
+            sessionStorage.setItem("token", window.AppConfig.token);
+
+            sessionStorage.setItem("userId", window.AppConfig.userId);
+
+        }
+
+        async function loadDashboardData() {
+
+            const token = sessionStorage.getItem("token") || window.AppConfig.token;
+
+            if (!token) {
+
+                console.error("No authorization token found.");
+
+                return;
+
+            }
+
+            const headers = {
+
+                'Authorization': `Bearer ${token}`,
+
+                'Accept': 'application/json'
+
+            };
+
+            try {
+
+                // 1. Fetch Low Stock
+
+                const lowStockRes = await fetch(`${window.AppConfig.backendBaseUrl}api/pharmacist/dashboard/low-stock`, { headers });
+
+                if (lowStockRes.ok) {
+
+                    const lowStockData = await lowStockRes.json();
+
+                    document.getElementById('lowStockCount').innerText = lowStockData.length;
+
+                    if (lowStockData.length > 0) {
+
+                        const names = lowStockData.slice(0, 2).map(m => m.medicineName || m.MedicineName).join(', ');
+
+                        document.getElementById('lowStockDetails').innerText = names + (lowStockData.length > 2 ? '...' : '');
+
+                    } else {
+
+                        document.getElementById('lowStockDetails').innerText = "All stock levels normal";
+
+                    }
+
+                }
+
+                // 2. Fetch Expiring Medicines (Modified Logic)
+
+                const expiryRes = await fetch(`${window.AppConfig.backendBaseUrl}api/pharmacist/dashboard/expiring-soon`, { headers });
+
+                if (expiryRes.ok) {
+
+                    const expiringData = await expiryRes.json();
+
+                    document.getElementById('expiringCount').innerText = expiringData.length;
+
+                    if (expiringData.length > 0) {
+
+                        const names = expiringData.slice(0, 2).map(m => m.medicineName || m.MedicineName).join(', ');
+
+                        document.getElementById('expiringDetails').innerText = names + (expiringData.length > 2 ? '...' : '');
+
+                    } else {
+
+                        document.getElementById('expiringDetails').innerText = "No medicines expiring soon";
+
+                    }
+
+                }
+
+                // 3. Fetch Prescription Summary (Pending Count)
+
+                const presRes = await fetch(`${window.AppConfig.backendBaseUrl}api/pharmacist/dashboard/prescriptions-summary`, { headers });
+
+                if (presRes.ok) {
+
+                    const summary = await presRes.json();
+
+                    document.getElementById('pendingPresCount').innerText = summary.pendingCount ?? summary.PendingCount ?? 0;
+
+                }
+
+                // 4. Fetch Open Tickets
+
+                const ticketRes = await fetch(`${window.AppConfig.backendBaseUrl}api/pharmacist/dashboard/pending-tickets`, { headers });
+
+                if (ticketRes.ok) {
+
+                    const tickets = await ticketRes.json();
+
+                    document.getElementById('openTicketsCount').innerText = tickets.length;
+
+                }
+
+            } catch (error) {
+
+                console.error("Error loading dashboard data:", error);
+
+            }
+
+        }
+
+        // Initialize on load
+
+        document.addEventListener("DOMContentLoaded", loadDashboardData);
+    </script>
+
+}

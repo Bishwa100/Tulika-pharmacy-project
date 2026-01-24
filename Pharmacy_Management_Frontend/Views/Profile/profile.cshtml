@@ -1,0 +1,225 @@
+﻿@{
+    ViewData["Title"] = "Customer Profile";
+}
+
+<div class="content">
+    <main class="main">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="page-title">Customer Profile</h2>
+            <button type="button" onclick="updateCustomerProfile()" class="btn btn-primary" style="background-color: #28a745; border: none;">
+                Save Changes
+            </button>
+        </div>
+
+        <section class="panel mb-4">
+            <h5 class="fw-bold mb-3">Personal Information</h5>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" id="custName" class="form-control" style="background-color: #EBE0DF;" readonly>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Email (Locked)</label>
+                    <input type="email" id="custEmail" class="form-control" style="background-color: #EBE0DF;" readonly>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Username (Locked)</label>
+                    <input type="text" id="custUser" class="form-control" style="background-color: #EBE0DF;" readonly>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Phone Number</label>
+                    <input type="text" id="custPhone" class="form-control" placeholder="Loading...">
+                </div>
+
+                <div class="col-md-12 mb-3">
+                    <label class="form-label">Delivery Address</label>
+<textarea id="custAddress" class="form-control" rows="2" placeholder="Loading..."></textarea>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h5 class="fw-bold mb-3">Security</h5>
+            <form id="passwordForm">
+                <div class="mb-3">
+                    <label class="form-label">Current Password</label>
+                    <input type="password" id="currentPass" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">New Password</label>
+                    <input type="password" id="newPass" class="form-control" required minlength="8">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Confirm New Password</label>
+                    <input type="password" id="confirmPass" class="form-control" required minlength="8">
+                </div>
+                <button type="button" onclick="updatePassword()" class="btn btn-primary">Update Password</button>
+            </form>
+        </section>
+    </main>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            loadCustomerProfile();
+        });
+
+        // 1. Fetch Profile Data from API
+        function loadCustomerProfile() {
+            const token = sessionStorage.getItem("token");
+
+            if (!token) {
+                alert("Session expired. Please login again.");
+                return;
+            }
+
+            fetch("https://localhost:7225/api/User/Profile", {
+                method: "GET",
+                headers: {
+                    "Authorization": "Bearer " + token,
+                    "Content-Type": "application/json"
+                }
+            })
+            .then(res => {
+                if (!res.ok) throw new Error("Failed to load profile");
+                return res.json();
+            })
+            .then(data => {
+                $('#custName').val(data.name);
+                $('#custEmail').val(data.email);
+                $('#custPhone').val(data.phone || "");
+                $('#custAddress').val(data.address || "");
+                $('#custUser').val(data.name.replace(/\s+/g, '_').toLowerCase());
+            })
+            .catch(err => console.error("Profile Load Error:", err));
+        }
+
+        // 2. Update Phone and Address
+        function updateCustomerProfile() {
+            const token = sessionStorage.getItem("token");
+
+            const dto = {
+                phoneNumber: $('#custPhone').val(),
+                address: $('#custAddress').val(),
+                password: ""
+            };
+
+            fetch("https://localhost:7225/api/User/Profile", {
+                method: "PUT",
+                headers: {
+                    "Authorization": "Bearer " + token,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(dto)
+            })
+            .then(res => {
+                if (!res.ok) throw new Error("Update failed");
+                return res.text();
+            })
+            .then(msg => {
+                alert("Success! Your profile has been updated.");
+                loadCustomerProfile();
+            })
+            .catch(err => alert("Error: " + err.message));
+        }
+
+        // 3. Update Password
+        // function updatePassword() {
+        //     const token = sessionStorage.getItem("token");
+        //     const newPass = $('#newPass').val();
+        //     const confirmPass = $('#confirmPass').val();
+
+        //     if (!newPass || newPass !== confirmPass) {
+        //         alert("Passwords do not match!");
+        //         return;
+        //     }
+
+        //     const passwordData = {
+        //         phoneNumber: $('#custPhone').val(),
+        //         address: $('#custAddress').val(),
+        //         password: newPass
+        //     };
+
+        //     fetch("https:localhost:7225/api/User/Profile", {
+        //         method: "PUT",
+        //         headers: {
+        //             "Authorization": "Bearer " + token,
+        //             "Content-Type": "application/json"
+        //         },
+        //         body: JSON.stringify(passwordData)
+        //     })
+        //     .then(res => {
+        //         if (!res.ok) throw new Error("Password update failed.");
+        //         return res.text();
+        //     })
+        //     .then(data => {
+        //         alert("Password updated successfully!");
+        //         $('#passwordForm')[0].reset();
+        //     })
+        //     .catch(err => alert(err.message));
+        // }
+
+                function updatePassword() {
+            const token = sessionStorage.getItem("token");
+            const currentPass = $('#currentPass').val();
+            const newPass = $('#newPass').val();
+            const confirmPass = $('#confirmPass').val();
+
+            // 1. Basic Client-side checks
+            if (!currentPass) {
+                alert("Please enter your current password.");
+                return;
+            }
+
+            if (newPass !== confirmPass) {
+                alert("New password and Confirm password do not match!");
+                return;
+            }
+
+            if (newPass.length < 8) {
+                alert("New password must be at least 8 characters long.");
+                return;
+            }
+
+            // 2. Prepare the DTO
+            // Note: Ensure your Backend DTO has a 'CurrentPassword' field
+            const passwordData = {
+                phoneNumber: $('#custPhone').val(),
+                address: $('#custAddress').val(),
+                currentPassword: currentPass, // Added this line
+                password: newPass
+            };
+
+            // 3. API Call
+            fetch("https://localhost:7225/api/User/Profile", {
+                method: "PUT",
+                headers: {
+                    "Authorization": "Bearer " + token,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(passwordData)
+            })
+            .then(async res => {
+                if (!res.ok) {
+                    // Try to get error message from server (e.g., "Invalid current password")
+                    const errorText = await res.text();
+                    throw new Error(errorText || "Password update failed.");
+                }
+                return res.text();
+            })
+            .then(data => {
+                alert("Password updated successfully!");
+                $('#passwordForm')[0].reset(); // Clear the password fields
+            })
+            .catch(err => {
+                alert("Error: " + err.message);
+                console.error("Password Update Error:", err);
+            });
+        }
+    </script>
+}

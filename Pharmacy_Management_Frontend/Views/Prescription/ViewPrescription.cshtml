@@ -1,0 +1,464 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+
+    Layout = null; // remove if you want to use your site layout
+
+    var pageTitle = ViewBag.PageTitle as string ?? "Review Prescription";
+
+    var imageUrl = ViewBag.PrescriptionImageUrl as string
+
+                    ?? "https://via.placeholder.com/520x700?text=Prescription+Image";
+
+    // You can pass a simple string list to ViewBag.Medicines from the caller, or leave it null.
+
+    var medicines = ViewBag.Medicines as IEnumerable<string>
+
+                    ?? new List<string> {
+
+                       
+
+                    };
+
+    // Optional: identifiers you might show; keep as ViewBag to avoid model compile errors
+
+    var rxNumber = ViewBag.PrescriptionNumber as string ?? "RX-12345";
+
+    var patient = ViewBag.PatientName as string ?? "John Doe";
+
+    // helper to extract Name and Quantity
+
+    string GetName(string s)
+
+    {
+
+        if (string.IsNullOrWhiteSpace(s)) return "";
+
+        var parts = s.Split(new[] { '–', '-' }, 2); // en dash or hyphen
+
+        return parts[0].Trim();
+
+    }
+
+    string GetQuantity(string s)
+
+    {
+
+        if (string.IsNullOrWhiteSpace(s)) return "";
+
+        var parts = s.Split(new[] { '–', '-' }, 2);
+
+        if (parts.Length < 2) return "";
+
+        var afterDash = parts[1];
+
+        var commaIdx = afterDash.IndexOf(',');
+
+        var qty = commaIdx >= 0 ? afterDash.Substring(0, commaIdx) : afterDash;
+
+        return qty.Trim();
+
+    }
+
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@pageTitle</title>
+
+    <style>
+
+        :root {
+            --bg: #f3f7fb;
+            --card: #ffffff;
+            --ink: #0d2843;
+            --muted: #577089;
+            --accent: #1769aa;
+            --danger: #b71c1c;
+            --ok: #1b5e20;
+            --ring: rgba(23, 105, 170, 0.2);
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            font-family: Segoe UI, Roboto, Arial, system-ui, -apple-system, "Helvetica Neue", sans-serif;
+            color: var(--ink);
+            background: var(--bg);
+        }
+
+        .wrap {
+            max-width: 1200px;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+
+        .header {
+            margin-bottom: 16px;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(13, 40, 67, 0.08), 0 1px 2px rgba(13, 40, 67, 0.06);
+            overflow: hidden;
+        }
+
+        /* Two-column responsive layout */
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* left image, right list */
+
+            gap: 20px;
+            padding: 20px;
+            min-height: min(80vh, 900px);
+        }
+
+        /* Left column: image */
+
+        .left-pane {
+            background: #eef5fb;
+            border: 1px solid #e1ecf6;
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .left-pane img {
+                width: 100%;
+                height: auto;
+                max-height: 78vh;
+                object-fit: contain;
+                border-radius: 6px;
+                box-shadow: 0 2px 10px rgba(13, 40, 67, 0.12);
+            }
+
+        /* Right column: list + footer actions pinned to bottom-right */
+
+        .right-pane {
+            display: flex;
+            flex-direction: column;
+            min-height: 100%;
+            border: 1px solid #e8eef5;
+            border-radius: 10px;
+            padding: 16px;
+            background: #fbfdff;
+        }
+
+        .rx-meta {
+            color: var(--muted);
+            font-size: 0.95rem;
+            margin-bottom: 6px;
+        }
+
+        .title {
+            font-weight: 700;
+            margin: 2px 0 12px;
+            font-size: 1.2rem;
+        }
+
+        /* Table styles */
+
+        .rx-table-wrap {
+            overflow-x: auto;
+        }
+
+        table.rx-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: #fff;
+            border: 1px solid #e8eef5;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .rx-table th, .rx-table td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid #eef3f8;
+        }
+
+        .rx-table th {
+            background: #f6f9fc;
+            color: var(--muted);
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .rx-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .spacer {
+            flex: 1 1 auto;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end; /* bottom-right when combined with column layout */
+
+            padding-top: 12px;
+            border-top: 1px dashed #d9e4ef;
+        }
+
+        .btn {
+            appearance: none;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform .05s ease, box-shadow .15s ease, background .15s ease, color .15s ease, border-color .15s ease;
+        }
+
+            .btn:focus-visible {
+                outline: none;
+                box-shadow: 0 0 0 4px var(--ring);
+            }
+
+        .btn-ghost {
+            background: #ffffff;
+            border-color: #e2e8f0;
+            color: var(--ink);
+        }
+
+            .btn-ghost:hover {
+                background: #f6f9fc;
+            }
+
+        .btn-danger {
+            background: #fff5f5;
+            color: var(--danger);
+            border-color: #f7c5c5;
+        }
+
+            .btn-danger:hover {
+                background: #ffe9e9;
+            }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+            .btn-primary:hover {
+                filter: brightness(0.95);
+            }
+
+        .btn-success {
+            background: #e9f6ee;
+            color: var(--ok);
+            border-color: #bfe6cb;
+        }
+
+            .btn-success:hover {
+                background: #dff1e7;
+            }
+
+        /* Responsive tweak: stack columns on small screens */
+
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="header">
+            <h2 style="margin:0">Review Prescription</h2>
+            <div class="rx-meta">
+                <span><strong>Prescription #:</strong> <span id="displayRxId"></span></span>
+                <span style="margin-left:16px"><strong>Patient:</strong> <span id="displayPatientName"></span></span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="grid">
+                <!-- LEFT: Prescription image -->
+                <div class="left-pane">
+                    <div class="left-pane">
+                        <img id="prescriptionImg" src="https://via.placeholder.com/520x700?text=Loading..." alt="Prescription image" />
+                    </div>
+                </div>
+
+                <!-- RIGHT: Medicine Name + Quantity in a table -->
+                <div class="right-pane">
+                    <div class="title">Medicines</div>
+
+                    <div class="rx-table-wrap">
+                        <table class="rx-table">
+                            <thead>
+                                <tr>
+                                    <th>Medicine Name</th>
+                                    <th>Quantity</th>
+                                </tr>
+                            </thead>
+                            <tbody id="medicineTableBody">
+                            </tbody>
+                        </table>
+                    
+                                @foreach (var med in medicines)
+
+                                {
+
+                                    var name = GetName(med);
+
+                                    var qty = GetQuantity(med);
+                                    <tr>
+                                        <td>@name</td>
+                                        <td>@qty</td>
+                                    </tr>
+
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="spacer"></div>
+
+                    <!-- Bottom-right buttons -->
+                    <div class="actions">
+                        <button type="button" class="btn btn-ghost" onclick="history.back()">Back</button>
+                        <button type="button" class="btn btn-danger" id="btnReject">Reject</button>
+                        <button type="button" class="btn btn-primary" id="btnAccept">Accept</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+   
+        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+        <script>
+            $(document).ready(function () {
+
+                /* =======================
+                   COMMON VARIABLES
+                ======================== */
+                const apiBase = "https://localhost:7225";
+                const token = sessionStorage.getItem("token");
+                const userId = sessionStorage.getItem("userId");
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const prescriptionId = urlParams.get("id");
+
+                if (!prescriptionId) {
+                    alert("Prescription ID missing in URL");
+                    return;
+                }
+
+                /* =======================
+                   LOAD PRESCRIPTION (PHARMACIST VIEW)
+                ======================== */
+                $.ajax({
+                    url: `${apiBase}/api/Prescription/${prescriptionId}`,
+                    type: "GET",
+                    headers: {
+                        "Authorization": "Bearer " + token
+                    },
+                    success: function (data) {
+
+                        // Basic details
+                        $("#displayRxId").text(data.prescriptionId);
+                        $("#displayPatientName").text(data.customerName);
+                        $("#displayDoctorName").text(data.doctorName);
+                        $("#displayIssuedDate").text(new Date(data.issuedDate).toLocaleDateString());
+                        $("#displayStatus").text(data.status);
+
+                        // Prescription image
+                        if (data.imagePath) {
+                            $("#prescriptionImg").attr("src", apiBase + data.imagePath).show();
+                        } else {
+                            $("#prescriptionImg").hide();
+                        }
+
+                        // Hide buttons if already processed
+                        if (data.status === "Validated" || data.status === "Rejected") {
+                            $("#btnAccept, #btnReject").hide();
+                            $(".title").text("Processed Prescription (" + data.status + ")");
+                        } else {
+                            $("#btnAccept, #btnReject").show();
+                        }
+
+                        // Medicines
+                        const tbody = $("#medicineTableBody");
+                        tbody.empty();
+
+                        const medicines = data.medicines || [];
+
+                        if (medicines.length > 0) {
+                            medicines.forEach(m => {
+                                tbody.append(`
+                                    <tr>
+                                        <td>${m.medicineName}</td>
+                                        <td>${m.quantity}</td>
+                                    </tr>
+                                `);
+                            });
+                        } else {
+                            tbody.append(`
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted">
+                                        No medicines found
+                                    </td>
+                                </tr>
+                            `);
+                        }
+                    },
+                    error: function (xhr) {
+                        console.error(xhr.responseText);
+                        alert("Failed to load prescription");
+                    }
+                });
+
+                /* =======================
+                   UPDATE STATUS (VALIDATE / REJECT)
+                ======================== */
+                function updateStatus(statusValue) {
+
+                    $("#btnAccept, #btnReject").prop("disabled", true);
+
+                    $.ajax({
+                        url: `${apiBase}/api/Prescription/validate/${prescriptionId}`,
+                        type: "PUT",
+                        headers: {
+                            "Authorization": "Bearer " + token,
+                            "Content-Type": "application/json"
+                        },
+                        data: JSON.stringify({ status: statusValue }),
+                        success: function () {
+                            alert("Prescription updated successfully");
+                            window.location.href = "/Prescription/validation";
+                        },
+                        error: function (xhr) {
+                            $("#btnAccept, #btnReject").prop("disabled", false);
+                            alert(xhr.responseText || "Failed to update prescription");
+                        }
+                    });
+                }
+
+                $("#btnAccept").click(function () {
+                    if (confirm("Validate this prescription?")) {
+                        updateStatus(1); // Validated
+                    }
+                });
+
+                $("#btnReject").click(function () {
+                    if (confirm("Reject this prescription?")) {
+                        updateStatus(2); // Rejected
+                    }
+                });
+
+            });
+        </script>
+   
+</body>
+</html>
+
+

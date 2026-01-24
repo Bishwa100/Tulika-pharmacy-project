@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "New Profile",
+    "Projects": [
+      {
+        "Path": "Pharmacy_Management_Backend\\Pharmacy_Management_Backend.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "Pharmacy_Management_Frontend\\Pharmacy_Management_Frontend.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

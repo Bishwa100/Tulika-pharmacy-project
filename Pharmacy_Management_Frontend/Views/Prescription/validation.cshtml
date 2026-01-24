@@ -1,0 +1,110 @@
+﻿@using Pharmacy_Management_Frontend.Models.DTO
+@model List<PrescriptionDetailsDto>
+@{
+    ViewData["Title"] = "Prescription Validation";
+    Layout = "_PharmacistLayout";
+}
+
+<div class="content">
+    <div class="d-flex justify-content-between mb-3">
+        <h3>Prescription Requests</h3>
+        <button class="btn btn-primary" onclick="loadPrescriptions()">
+            <i class="fas fa-sync"></i> Refresh List
+        </button>
+    </div>
+
+    <section class="panel">
+        <div style="overflow:auto">
+            <table class="table table-hover blue-table" id="presTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Customer</th>
+                        <th>Doctor</th>
+                        <th>Issued Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="prescriptionTableBody">
+                    <tr>
+                        <td colspan="6" class="text-center">Loading prescriptions...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            loadPrescriptions();
+        });
+
+        const apiBaseUrl = "https://localhost:7225/api/Prescription";
+
+                function loadPrescriptions() {
+            $.ajax({
+                url: apiBaseUrl,
+                type: "GET",
+                headers: {
+                    "Authorization": "Bearer " + sessionStorage.getItem("token")
+                },
+                success: function (data) {
+                    const tbody = $('#prescriptionTableBody');
+                    tbody.empty();
+
+                    if (data.length === 0) {
+                        tbody.append('<tr><td colspan="6" class="text-center">No prescriptions found.</td></tr>');
+                        return;
+                    }
+
+                    data.forEach(p => {
+                        // 1. Logic for status badge color
+                        let statusClass = "bg-warning text-dark";
+                        if(p.status === "Validated") statusClass = "bg-success text-white";
+                        if(p.status === "Rejected") statusClass = "bg-danger text-white";
+
+                        // 2. Logic to change the button text and icon based on status
+                        let buttonText = "View & Process";
+                        let buttonIcon = "fa-eye";
+
+                        if (p.status === "Validated" || p.status === "Rejected") {
+                            buttonText = "View Details";
+                            buttonIcon = "fa-search"; // Or fa-info-circle
+                        }
+
+                        const row = `
+                            <tr>
+                                <td>${p.prescriptionId.substring(0, 8)}...</td>
+                                <td><strong>${p.customerName}</strong></td>
+                                <td>Dr. ${p.doctorName}</td>
+                                <td>${new Date(p.issuedDate).toLocaleString()}</td>
+                                <td><span class="badge ${statusClass}">${p.status}</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary"
+                                            onclick="viewPrescription('${p.prescriptionId}')">
+                                        <i class="fas ${buttonIcon}"></i> ${buttonText}
+                                    </button>
+                                </td>
+                            </tr>`;
+                        tbody.append(row);
+                    });
+                },
+                error: function (xhr) {
+                    console.error("Error Details:", xhr.responseText);
+                    if(xhr.status === 403) {
+                        alert("Access Denied: You must be logged in as a Pharmacist.");
+                    } else {
+                        alert("Failed to fetch prescriptions. Check console for details.");
+                    }
+                }
+            });
+        }
+                function viewPrescription(id) {
+            window.location.href = `/Prescription/ViewPrescription?id=${id}`;
+        }
+
+    </script>
+}

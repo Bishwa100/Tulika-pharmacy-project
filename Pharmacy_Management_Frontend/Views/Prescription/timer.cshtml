@@ -1,0 +1,152 @@
+﻿@{
+    ViewData["Title"] = "Processing";
+}
+<div class="flex-grow-1">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm" style="margin-right: 0px;">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <span class="text-white fw-bold" style="font-size:22px;">Pharmacy System</span>
+            <button type="button" class="btn btn-outline-warning">Log Out</button>
+        </div>
+
+    </nav>
+
+    <!-- <div id="blurredMedicinesList" class="medicines-background"></div>
+    <div id="blurredMedicinesList"></div> -->
+    <!-- Timer Card (On Top) -->
+    <div class="container vh-100">
+        <div class="row justify-content-center align-items-center h-100">
+            <div class="col-lg-6">
+                <div class="card shadow-lg border-0 timer-card">
+                    <div class="card-header bg-gradient text-success text-center">
+                        <h4 class="mb-0"><i class="bi bi-hourglass-split"></i> Processing Your Prescription</h4>
+                    </div>
+                    <div class="card-body text-center py-5">
+                        <p class="text-muted mb-4">Your prescription is being verified. Please wait...</p>
+
+                        <!-- Countdown Timer -->
+                        <table class="table table-bordered" id="userStatusTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Doctor</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                <td id="pid">-</td>
+                            <td id="doctor">-</td>
+                            <td id="date">-</td>
+                            <td id="status">-</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <button class="btn btn-outline-secondary mt-2" onclick="loadPrescription()">
+                            Refresh Status
+                        </button>
+
+                        <div id="messageContainer" class="mt-4">
+                            <p class="text-muted">
+                                <i class="bi bi-check-circle text-success"></i> Prescription uploaded
+                            </p>
+                            <p class="text-muted">
+                                <i class="bi bi-hourglass-split text-warning"></i> Verifying with pharmacy...
+                            </p>
+                        </div>
+
+                        <button type="button" class="btn btn-outline-danger mt-4" id="cancelBtn" data-url="@Url.Action("carted_med", "Prescription")">
+                            Cancel Order
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+@section Scripts {
+    <script>
+                $(document).ready(function () {
+            const prescriptionId = sessionStorage.getItem("currentPrescriptionId");
+            const userId = sessionStorage.getItem("userId");
+
+            if (!prescriptionId) {
+                window.location.href = '/Cart/Index';
+                return;
+            }
+
+            // Run once immediately on load
+            loadPrescription();
+
+            // Check status every 5 seconds automatically
+            const checkInterval = setInterval(function() {
+                $.ajax({
+                    // Note: Using the 'latest' endpoint ensures we get the most recent data for this user
+                    url: `https://localhost:7225/api/Prescription/latest?customerId=${userId}`,
+                    type: "GET",
+                    headers: {
+                        "Authorization": "Bearer " + sessionStorage.getItem("token")
+                    },
+                    success: function(data) {
+                        // Update the table cells directly
+                        $('#pid').text(data.prescriptionId);
+                        $('#doctor').text(data.doctorName);
+                        $('#date').text(new Date(data.issuedDate).toLocaleString());
+
+                        // Update the status cell with color logic
+                        const statusCell = $('#status');
+                        statusCell.text(data.status);
+
+                        if (data.status === "Validated") {
+                            statusCell.css("color", "green").addClass("fw-bold");
+                            clearInterval(checkInterval); // Stop checking once approved
+                            alert("Your prescription has been approved!");
+                                setTimeout(function() {
+            window.location.href = '/Medicine/my_order'; // Change this path to match your actual My Orders route
+        }, 2000);
+                        }
+                        else if (data.status === "Rejected") {
+                            statusCell.css("color", "red").addClass("fw-bold");
+                            clearInterval(checkInterval); // Stop checking if rejected
+                        }
+                    },
+                    error: function(xhr) {
+                        console.error("Polling error:", xhr.responseText);
+                    }
+                });
+            }, 5000);
+        });
+
+        // This function handles the Manual Refresh button
+        function loadPrescription() {
+            const userId = sessionStorage.getItem("userId");
+            $.ajax({
+                url: `https://localhost:7225/api/Prescription/latest?customerId=${userId}`,
+                type: "GET",
+                headers: {
+                    "Authorization": "Bearer " + sessionStorage.getItem("token")
+                },
+                success: function (data) {
+                    $('#pid').text(data.prescriptionId);
+                    $('#doctor').text(data.doctorName);
+                    $('#date').text(new Date(data.issuedDate).toLocaleString());
+                    $('#status').text(data.status);
+
+                    // Apply colors based on status
+                    if(data.status === "Validated") $('#status').css("color", "green");
+                    if(data.status === "Rejected") $('#status').css("color", "red");
+                    if(data.status === "Pending") $('#status').css("color", "orange");
+                },
+                error: function () {
+                    console.log("No prescription found yet.");
+                }
+            });
+        }
+    
+
+    </script>
+}
