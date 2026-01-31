@@ -1,0 +1,145 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>@ViewData["Title"] - PharmaCare</title>
+ 
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="~/css/landingStyle.css" />
+</head>
+<body>
+ 
+    <nav class="navbar navbar-expand-lg nav-glass sticky-top"> 
+<div class="container">
+<a class="navbar-brand fw-bold" href="#" style="color: #002366;">
+<img src="/images/logo.png" alt="Logo" width="40" height="40">
+<span class="brand ms-2 fw-bold">PharmaCare</span>
+</a>
+<div class="collapse navbar-collapse" id="navbarNav">
+<ul class="navbar-nav ms-auto align-items-center">
+<li class="nav-item"><a class="nav-link px-3" href="#about-section">About us</a></li>
+@* <li class="nav-item"><a class="nav-link px-3" href="#medicine catagories">Medicines</a></li> *@
+<li class="nav-item"><a class="nav-link px-3" href="#Services">Services</a></li>
+<li class="nav-item ms-lg-3">
+<a class="btn-nav-login" href="@Url.Action("LoginAndSignup", "Auth")">Login</a>
+</li>
+</ul>
+</div>
+</div>
+</nav>
+ 
+    <main role="main">
+        @RenderBody()
+</main>
+<section id="about-section" class="mt-5 pt-5 pb-5 px-5">
+<div class="row align-items-center">
+<div class="col-lg-5 mb-4 mb-lg-0">
+<div class="about-image-wrapper">
+<div class="experience-badge animate-float">
+<span class="fs-2 fw-bold">10+</span>
+<p class="m-0 small">Years of Trust</p>
+</div>
+<img src="https://cdn-icons-png.flaticon.com/512/3774/3774299.png" class="img-fluid opacity-75" alt="About Pharmacy" />
+</div>
+</div>
+ 
+        <div class="col-lg-7">
+<h5 class="text-primary fw-bold text-uppercase">Who We Are</h5>
+<h2 class="fw-bold royal-text mb-4">Dedicated to Your Health <br> & Digital Convenience</h2>
+<p class="text-muted fs-5">
+                PharmaCare is more than just a management system. We are a bridge between medical expertise and modern technology, ensuring that every prescription is handled with "Audit-Grade" accuracy.
+</p>
+<div class="row mt-4">
+<div class="col-sm-6 mb-3">
+<div class="d-flex align-items-center gap-2">
+<i class="fas fa-check-circle text-success fs-4"></i>
+<span class="fw-bold text-royal">24/7 Digital Support</span>
+</div>
+</div>
+<div class="col-sm-6 mb-3">
+<div class="d-flex align-items-center gap-2">
+<i class="fas fa-check-circle text-success fs-4"></i>
+<span class="fw-bold text-royal">Secure Data Encryption</span>
+</div>
+</div>
+<div class="col-sm-6 mb-3">
+<div class="d-flex align-items-center gap-2">
+<i class="fas fa-check-circle text-success fs-4"></i>
+<span class="fw-bold text-royal">Verified Pharmacists</span>
+</div>
+</div>
+<div class="col-sm-6 mb-3">
+<div class="d-flex align-items-center gap-2">
+<i class="fas fa-check-circle text-success fs-4"></i>
+<span class="fw-bold text-royal">Instant Rx Validation</span>
+</div>
+</div>
+</div>
+ 
+            
+</div>
+</div>
+</section>
+<footer class="footer-dark">
+<div class="container">
+<div class="row py-5">
+<div class="col-lg-4 mb-4">
+<h4 class="fw-bold mb-3">PharmaCare</h4>
+<p class="opacity-75">Revolutionizing the bridge between patients and medicine with secure digital solutions.</p>
+</div>
+<div class="col-lg-2 col-md-4 mb-4">
+<h6>Company</h6>
+<ul class="list-unstyled opacity-75">
+<li>About Us</li>
+<li>Careers</li>
+<li>Privacy</li>
+</ul>
+</div>
+<div class="col-lg-2 col-md-4 mb-4">
+<h6>Support</h6>
+<ul class="list-unstyled opacity-75">
+<li>Contact</li>
+<li>FAQ</li>
+<li>Status</li>
+</ul>
+</div>
+<div class="col-lg-4 col-md-4">
+<h6>Stay Updated</h6>
+<div class="input-group">
+<input type="text" class="form-control bg-dark border-secondary text-white" placeholder="Enter Email">
+<button class="btn btn-primary">Join</button>
+</div>
+</div>
+</div>
+</div>
+</footer>
+ 
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 

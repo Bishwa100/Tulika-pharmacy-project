@@ -1,0 +1,145 @@
+﻿@model Pharmacy_Management_Backend.Models.DTO.AdminDashboardDto
+
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    Layout = "_AdminLayout";
+}
+
+<div class="row">
+    <div class="col-md-3">
+        <div class="stat-card shadow-sm p-3 mb-4 bg-white rounded text-center">
+            <h5 class="text-muted">Total Customers</h5>
+            <h2 class="fw-bold text-primary animate-number" id="countCustomers" data-value="@Model.TotalCustomers">0</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card shadow-sm p-3 mb-4 bg-white rounded text-center">
+            <h5 class="text-muted">Orders Completed</h5>
+            <h2 class="fw-bold text-primary animate-number" id="countOrders" data-value="@Model.TotalPaymentsCount">0</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card shadow-sm p-3 mb-4 bg-white text-white rounded text-center">
+            <h5>Total Revenue</h5>
+            <h2 class="fw-bold" id="countRevenue" data-value="@Model.TotalRevenue">₹ 0.00</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card shadow-sm p-3 mb-4 bg-white rounded text-center">
+            <h5 class="text-muted">Active Pharmacists</h5>
+            <h2 class="fw-bold text-primary animate-number" id="countPharmacists" data-value="@Model.TotalPharmacists">0</h2>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card shadow-sm p-4 bg-white rounded">
+            <h5 class="text-muted mb-4 fw-bold">Sales Performance by Category</h5>
+            <div id="chartContainer" style="height: 400px; position: relative;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Start Chart
+            renderChart();
+
+            // Start Animations
+            animateCounter("countCustomers", false);
+            animateCounter("countOrders", false);
+            animateCounter("countRevenue", true); // True for currency formatting
+            animateCounter("countPharmacists", false);
+        });
+
+        // ANIMATION LOGIC: Low to High
+        function animateCounter(elementId, isCurrency) {
+            const el = document.getElementById(elementId);
+            const targetValue = parseFloat(el.getAttribute("data-value"));
+            const duration = 2000; // Animation lasts 2 seconds
+            let startTimestamp = null;
+
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const currentVal = progress * targetValue;
+
+                if (isCurrency) {
+                    el.innerHTML = "₹ " + currentVal.toLocaleString(undefined, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    });
+                } else {
+                    el.innerHTML = Math.floor(currentVal).toLocaleString();
+                }
+
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // ORIGINAL CHART LOGIC (UNTOUCHED)
+        async function renderChart() {
+            try {
+                const apiUrl = 'https://localhost:7225/api/AdminDashboard/category-sales';
+                const response = await fetch(apiUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('API Error: ' + response.status);
+                }
+
+                const data = await response.json();
+                const labels = data.map(item => item.categoryName);
+                const values = data.map(item => item.totalSales);
+
+                const ctx = document.getElementById('categoryChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Revenue (₹)',
+                            data: values,
+                            backgroundColor: [
+                                'rgba(78, 115, 223, 0.7)',
+                                'rgba(28, 200, 138, 0.7)',
+                                'rgba(54, 185, 204, 0.7)'
+                            ],
+                            borderColor: '#fff',
+                            borderWidth: 1,
+                            borderRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: { callback: (v) => '₹' + v.toLocaleString() }
+                            }
+                        }
+                    }
+                });
+            } catch (err) {
+                console.error("Failed to load chart:", err);
+                document.getElementById('chartContainer').innerHTML =
+                    `<p class="text-danger text-center">Unable to load chart data. Error: ${err.message}</p>`;
+            }
+        }
+    </script>
+}

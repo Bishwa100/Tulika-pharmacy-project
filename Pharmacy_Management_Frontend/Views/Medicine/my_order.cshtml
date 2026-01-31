@@ -1,0 +1,298 @@
+﻿@{
+
+    ViewData["Title"] = "My Order";
+
+}
+
+<div class="content">
+    
+    <div class="container mt-4">
+        <h2 class="mb-3 text-center">💊 My Orders</h2>
+
+        <div class="card shadow order-card mb-4">
+            <div class="card-body">
+                <h4 class="mb-3 text-primary" id="welcomeUser">
+
+                    👤 @Context.Session.GetString("Username") Active Orders
+                </h4>
+                <table class="table table-bordered table-hover">
+                    <thead class="card-header">
+                        <tr>
+                            <th>Medicine Name</th>
+                            <th>Price (₹)</th>
+                            <th>Quantity</th>
+                            <th>Expected Delivery</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orderTable">
+                    </tbody>
+                </table>
+                <div class="text-center mt-3">
+                    <button class="btn btn-success btn-lg" id="payBtn" style="display:none;" data-url="@Url.Action("payment", "Payment")">
+
+                        Pay Now 💳
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow order-card">
+            <div class="card-body">
+                <h4 class="mb-3 text-secondary">📜 Order History</h4>
+                <table class="table table-bordered table-hover">
+                    <thead class="card-header">
+                        <tr>
+                            <th>Medicine Name</th>
+                            <th>Price (₹)</th>
+                            <th>Quantity</th>
+                            <th>Status</th>
+                            <th>Delivered On</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTable">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+        <div id="paymentToast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="toastMessage">
+
+                    Payment notification here
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+
+                $(document).ready(function () {
+
+                    const apiBaseUrl = "https://localhost:7225/api/";
+
+                    const userId = sessionStorage.getItem("userId");
+
+                    const token = sessionStorage.getItem("token");
+
+                    if (!userId || !token) {
+
+                        window.location.href = "/Account/Login";
+
+                        return;
+
+                    }
+
+                    function fetchOrders() {
+
+                        $.ajax({
+
+                            url: `${apiBaseUrl}Order/customer/${userId}`,
+
+                            type: 'GET',
+
+                            headers: { "Authorization": "Bearer " + token },
+
+                            success: function (orders) {
+
+                                renderTables(orders);
+
+                            },
+
+                            error: function (xhr) {
+
+                                console.error("Error fetching orders:", xhr.responseText);
+
+                                $('#orderTable').html('<tr><td colspan="4" class="text-center text-danger">Unable to load orders.</td></tr>');
+
+                            }
+
+                        });
+
+                    }
+
+                    function renderTables(orders) {
+
+            console.log("Orders received from API:", orders); // Check your F12 console to see the status value
+
+            const orderTable = $('#orderTable');
+
+            const historyTable = $('#historyTable');
+
+            const payBtn = $('#payBtn');
+
+            const now = new Date();
+
+            orderTable.empty();
+
+            historyTable.empty();
+
+            if (!orders || orders.length === 0) {
+
+                orderTable.append('<tr><td colspan="4" class="text-center">No active orders found.</td></tr>');
+
+                historyTable.append('<tr><td colspan="5" class="text-center">No order history found.</td></tr>');
+
+                payBtn.hide();
+
+                return;
+
+            }
+
+            let hasUnpaidOrders = false;
+
+            let lastUnpaidOrderId = null;
+
+            orders.forEach(order => {
+
+                const items = order.items || order.Items;
+
+                const orderId = order.orderId || order.OrderId;
+
+                // Normalize status: handle both "0" and "Pending"
+
+                let rawStatus = (order.status !== undefined) ? order.status : order.Status;
+
+                // Convert to string for easier comparison if it's an Enum string
+
+                let status = rawStatus.toString().toLowerCase();
+
+                const deliveryDateStr = order.expectedDelivery || order.ExpectedDelivery;
+
+                const deliveryDate = new Date(deliveryDateStr);
+
+                if (items && Array.isArray(items)) {
+
+                    items.forEach(item => {
+
+                        const medName = item.medicineName || item.MedicineName;
+
+                        const price = item.price || item.Price;
+
+                        const quantity = item.quantity || item.Quantity;
+
+                        // --- 1. ACTIVE ORDERS (Unpaid) ---
+
+                        // Matches 0, "0", or "pending"
+
+                        if (status === "0" || status === "pending") {
+
+                            hasUnpaidOrders = true;
+
+                            lastUnpaidOrderId = orderId;
+
+                            orderTable.append(`
+        <tr>
+        <td><strong>${medName}</strong></td>
+        <td>₹${parseFloat(price).toFixed(2)}</td>
+        <td>${quantity}</td>
+        <td>${deliveryDate.toLocaleDateString()}</td>
+        </tr>`);
+
+                        }
+
+                        // --- 2. ORDER HISTORY (Paid/Processing/Delivered) ---
+
+                        else {
+
+                            let statusLabel = "";
+
+                            if (status === "4" || status === "cancelled") {
+
+                                statusLabel = '<span class="badge bg-secondary">Cancelled</span>';
+
+                            } else if (status === "3" || status === "delivered" || now >= deliveryDate) {
+
+                                statusLabel = '<span class="badge bg-success">Delivered</span>';
+
+                            } else {
+
+                                // This covers status 1 (Confirmed) and 2 (Processing)
+
+                                statusLabel = '<span class="badge bg-info text-dark">Processing</span>';
+
+                            }
+
+                            historyTable.append(`
+        <tr>
+        <td><strong>${medName}</strong></td>
+        <td>₹${parseFloat(price).toFixed(2)}</td>
+        <td>${quantity}</td>
+        <td>${statusLabel}</td>
+        <td>${deliveryDate.toLocaleDateString()}</td>
+        </tr>`);
+
+                        }
+
+                    });
+
+                }
+
+            });
+
+            if (hasUnpaidOrders) {
+
+                payBtn.show().attr('data-orderid', lastUnpaidOrderId);
+
+            } else {
+
+                payBtn.hide();
+
+            }
+
+        }
+
+
+
+                    // Handle Pay Button Click in my_order.cshtml
+
+        $('#payBtn').on('click', function () {
+
+            const url = $(this).data('url');
+
+            const orderId = $(this).attr('data-orderid'); // This gets the ID from renderTables
+
+            if (orderId) {
+
+                // CRITICAL: Ensure this key matches exactly what the Billing page looks for
+
+                sessionStorage.setItem("currentOrderId", orderId);
+
+                window.location.href = url;
+
+            } else {
+
+                alert("Order ID not found. Please refresh.");
+
+            }
+
+        });
+
+                    // Check for Payment Success Toast
+
+                    const urlParams = new URLSearchParams(window.location.search);
+
+                    if (urlParams.has('paymentSuccess')) {
+
+                        $('#toastMessage').text("✅ Payment Successful! Your order is being processed.");
+
+                        const toast = new bootstrap.Toast(document.getElementById('paymentToast'));
+
+                        toast.show();
+
+                        window.history.replaceState({}, document.title, window.location.pathname);
+
+                    }
+
+                    fetchOrders();
+
+                });
+    </script>
+
+}

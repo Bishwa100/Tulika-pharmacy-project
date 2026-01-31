@@ -1,0 +1,410 @@
+﻿@{
+    ViewData["Title"] = "Pharmacist Page";
+    Layout = "_AdminLayout";
+}
+
+<style>
+    /* 1. TOAST SYSTEM */
+    #toast-container {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 10000;
+    }
+
+    .custom-toast {
+        background: #2c3e50;
+        color: #fff;
+        padding: 14px 28px;
+        border-radius: 10px;
+        margin-top: 12px;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        display: none;
+        font-weight: 500;
+        border-left: 6px solid #3498db;
+    }
+
+    /* 2. TABLE & DROPDOWN FIXES (NO SCROLL) */
+    .table-container {
+        background: white;
+        border-radius: 15px;
+        border: none;
+        overflow: visible !important; /* Critical: allows dropdowns to show outside */
+    }
+
+    /* Removing table-responsive behavior to prevent the scrollbar in your image */
+    .no-scroll-wrapper {
+        overflow: visible !important;
+        width: 100%;
+    }
+
+    .table {
+        width: 100%;
+        margin-bottom: 0;
+        background-color: transparent;
+    }
+
+    /* Ensure dropdown stays on top of the pagination and other rows */
+    .dropdown-menu {
+        z-index: 9999 !important;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        border: none;
+    }
+
+    /* 3. PREMIUM FORM DESIGN (WIDER SPACING) */
+    .form-row-spacing {
+        margin-bottom: 2.5rem !important; /* Extra wide gap between fields */
+    }
+
+    .form-label-group {
+        margin-bottom: 0.8rem;
+        display: block;
+        letter-spacing: 0.8px;
+        color: #64748b;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    .input-group {
+        border-radius: 12px;
+        transition: all 0.3s ease;
+    }
+
+    .form-control, .form-select {
+        padding: 1rem 1.5rem !important; /* Taller inputs */
+        font-size: 1rem;
+        border: 1px solid #e2e8f0;
+    }
+
+    .input-group-text {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        padding: 0 1.5rem !important;
+        color: #94a3b8;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #3498db;
+        box-shadow: 0 0 0 4px rgba(52, 152, 219, 0.15);
+    }
+
+    .modal-body {
+        padding: 3.5rem !important; /* Very spacious modal content */
+    }
+
+    /* 4. PAGINATION DESIGN */
+    .pagination-container {
+        padding: 1.5rem 2rem;
+        border-top: 1px solid #f1f5f9;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .page-link {
+        border: none;
+        margin: 0 4px;
+        border-radius: 8px !important;
+        padding: 8px 16px;
+        color: #64748b;
+        background: #f8fafc;
+    }
+
+    .page-item.active .page-link {
+        background-color: #3498db;
+        color: white;
+    }
+</style>
+
+<div id="toast-container"></div>
+
+<div class="content p-4">
+    <div id="pharmacist" class="section">
+        <div class="header d-flex justify-content-between align-items-center mb-5">
+            <div>
+                <h1 class="fw-bold mb-1 text-dark">Pharmacist Management</h1>
+                <p class="text-muted">Register and manage your healthcare staff credentials</p>
+            </div>
+            <button class="btn btn-primary btn-lg shadow px-4 py-3" style="border-radius: 12px;" data-bs-toggle="modal" data-bs-target="#pharmacistModal">
+                <i class="fas fa-plus me-2"></i> Add Pharmacist
+            </button>
+        </div>
+
+        <div class="card shadow-sm table-container">
+            <div class="card-header bg-white py-4 px-4 border-0">
+                <h5 class="mb-0 fw-bold text-dark"><i class="fas fa-list-ul me-2 text-primary"></i> Registered Staff</h5>
+            </div>
+
+            <div class="no-scroll-wrapper">
+                <table class="table table-hover align-middle">
+                    <thead class="bg-light">
+                        <tr class="text-muted small text-uppercase">
+                            <th class="ps-4 py-3">Pharmacist</th>
+                            <th>Email Address</th>
+                            <th>Contact</th>
+                            <th>Specialization</th>
+                            <th>Status</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pharmacistTableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pagination-container">
+                <div class="text-muted small">Showing <span id="showingCount" class="fw-bold">0</span> entries</div>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0" id="paginationList"></ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="pharmacistModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-primary text-white p-4">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-user-plus me-2"></i> New Staff Entry</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="pharmacistForm">
+
+                        <div class="form-row-spacing">
+                            <label class="form-label-group text-uppercase">Full Legal Name</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                <input type="text" class="form-control" id="pharmacistName" placeholder="e.g. John Doe">
+                            </div>
+                        </div>
+
+                        <div class="row form-row-spacing">
+                            <div class="col-md-6">
+                                <label class="form-label-group text-uppercase">Email Address</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                                    <input type="email" class="form-control" id="pharmacistEmail" placeholder="name@pharmacy.com">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-group text-uppercase">Access Password</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                    <input type="password" class="form-control" id="pharmacistPassword" placeholder="8+ chars, Upper, Symbol">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row-spacing">
+                            <label class="form-label-group text-uppercase">Professional Specialty</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-award"></i></span>
+                                <input type="text" class="form-control" id="pharmacistSpecialization" placeholder="e.g. Clinical Pharmacist, Oncology">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label class="form-label-group text-uppercase">Contact Number</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-phone"></i></span>
+                                    <input type="tel" class="form-control" id="pharmacistPhone" placeholder="10-digit mobile number">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-group text-uppercase">Account Status</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-check-circle"></i></span>
+                                    <select class="form-select" id="pharmacistStatus">
+                                        <option value="Active">Active</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-0 p-4 pt-0">
+                    <button type="button" class="btn btn-link text-muted fw-bold text-decoration-none me-3" data-bs-dismiss="modal">Discard</button>
+                    <button type="button" class="btn btn-primary px-5 py-3 fw-bold" style="border-radius: 12px;" onclick="savePharmacist()">
+                        Register Pharmacist
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const API_URL = "https://localhost:7225/api/AdminPharmacist";
+        const TOKEN = sessionStorage.getItem("JWT") || "@Context.Session.GetString("JWT")";
+
+        let allData = [];
+        let currentPage = 1;
+        const rowsPerPage = 5;
+
+        function showToast(message, type = 'info') {
+            const colors = { success: '#2ecc71', error: '#e74c3c', info: '#3498db', warning: '#f39c12' };
+            const toast = $('<div class="custom-toast">' + message + '</div>');
+            toast.css('border-left', '6px solid ' + colors[type]);
+            $('#toast-container').append(toast);
+            toast.fadeIn(400).delay(3500).fadeOut(400, function() { $(this).remove(); });
+        }
+
+        $(document).ready(function () {
+            loadPharmacists();
+        });
+
+        function validatePharmacistForm() {
+            const name = $('#pharmacistName').val().trim();
+            const email = $('#pharmacistEmail').val().trim();
+            const password = $('#pharmacistPassword').val();
+            const phone = $('#pharmacistPhone').val().trim();
+
+            if (!name || !email || !password || !phone) {
+                showToast("All required fields must be filled.", "warning");
+                return false;
+            }
+
+            const passRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@@$!%*?&])[A-Za-z\d@@$!%*?&]{8,}$/;
+            if (!passRegex.test(password)) {
+                showToast("Password too weak. Use 8+ chars, 1 uppercase, 1 lowercase, 1 number, and 1 symbol.", "error");
+                return false;
+            }
+            return true;
+        }
+
+        function loadPharmacists() {
+            $.ajax({
+                url: API_URL,
+                type: "GET",
+                headers: { "Authorization": "Bearer " + TOKEN },
+                success: function (data) {
+                    allData = data || [];
+                    displayTable();
+                },
+                error: () => showToast("Failed to sync data from server.", "error")
+            });
+        }
+
+        function displayTable() {
+            const start = (currentPage - 1) * rowsPerPage;
+            const end = start + rowsPerPage;
+            const paginatedItems = allData.slice(start, end);
+
+            let rows = "";
+            if (paginatedItems.length === 0) {
+                rows = `<tr><td colspan="6" class="text-center py-5 text-muted">No pharmacist records available.</td></tr>`;
+            } else {
+                paginatedItems.forEach(ph => {
+                    const badgeClass = ph.status === "Active" ? "bg-success" : "bg-danger";
+                    const nextStatus = ph.status === "Active" ? "Inactive" : "Active";
+
+                    rows += `
+                    <tr>
+                        <td class="ps-4 fw-bold text-dark">${ph.name}</td>
+                        <td class="text-muted small">${ph.email}</td>
+                        <td>${ph.phone}</td>
+                        <td><span class="text-primary fw-bold">${ph.specialization ?? "General"}</span></td>
+                        <td><span class="badge ${badgeClass}">${ph.status}</span></td>
+                        <td class="text-center">
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-white border shadow-sm rounded-circle" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="fas fa-ellipsis-v text-muted"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                    <li><a class="dropdown-item py-2" onclick="updateStatus('${ph.phId}', '${nextStatus}', '${ph.name}', '${ph.specialization}', '${ph.phone}')">
+                                        <i class="fas fa-exchange-alt me-2 text-primary"></i> Set as ${nextStatus}
+                                    </a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item py-2 text-danger fw-bold" onclick="confirmDelete('${ph.phId}')">
+                                        <i class="fas fa-trash-alt me-2"></i> Delete Permanently
+                                    </a></li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>`;
+                });
+            }
+            $("#pharmacistTableBody").html(rows);
+            $("#showingCount").text(paginatedItems.length);
+            setupPagination();
+        }
+
+        function setupPagination() {
+            const pageCount = Math.ceil(allData.length / rowsPerPage);
+            let listItems = "";
+            for (let i = 1; i <= pageCount; i++) {
+                listItems += `<li class="page-item ${currentPage === i ? 'active' : ''}">
+                                <a class="page-link shadow-sm" href="javascript:void(0)" onclick="changePage(${i})">${i}</a>
+                              </li>`;
+            }
+            $("#paginationList").html(listItems);
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            displayTable();
+        }
+
+        function savePharmacist() {
+            if (!validatePharmacistForm()) return;
+
+            const data = {
+                Name: $('#pharmacistName').val(),
+                Email: $('#pharmacistEmail').val(),
+                Password: $('#pharmacistPassword').val(),
+                Specialization: $('#pharmacistSpecialization').val(),
+                Phone: $('#pharmacistPhone').val(),
+                Status: $('#pharmacistStatus').val(),
+                Role: "Pharmacist"
+            };
+
+            $.ajax({
+                url: API_URL,
+                type: "POST",
+                contentType: "application/json",
+                headers: { "Authorization": "Bearer " + TOKEN },
+                data: JSON.stringify(data),
+                success: function () {
+                    showToast("Staff Member Registered Successfully!", "success");
+                    $('#pharmacistModal').modal('hide');
+                    $('#pharmacistForm')[0].reset();
+                    loadPharmacists();
+                },
+                error: (xhr) => showToast("Registration Error: " + xhr.responseText, "error")
+            });
+        }
+
+        function updateStatus(id, newStatus, name, spec, phone) {
+            const updateData = { Name: name, Specialization: spec, Phone: phone, Status: newStatus };
+            $.ajax({
+                url: `${API_URL}/${id}`,
+                type: "PUT",
+                contentType: "application/json",
+                headers: { "Authorization": "Bearer " + TOKEN },
+                data: JSON.stringify(updateData),
+                success: function () {
+                    showToast(`Pharmacist is now ${newStatus}`, "success");
+                    loadPharmacists();
+                },
+                error: () => showToast("Update failed.", "error")
+            });
+        }
+
+        function confirmDelete(id) {
+            if(confirm("Are you sure you want to permanently delete this record?")) {
+                $.ajax({
+                    url: `${API_URL}/${id}`,
+                    type: "DELETE",
+                    headers: { "Authorization": "Bearer " + TOKEN },
+                    success: function () {
+                        showToast("Record removed from system.", "info");
+                        loadPharmacists();
+                    }
+                });
+            }
+        }
+    </script>
+}

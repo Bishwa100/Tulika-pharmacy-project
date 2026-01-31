@@ -1,0 +1,214 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<style>
+    /* Modern Toast Notification Styling */
+    #toast-container {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 9999;
+    }
+
+    .custom-toast {
+        background: #333;
+        color: #fff;
+        padding: 12px 24px;
+        border-radius: 8px;
+        margin-top: 10px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        display: none;
+        font-weight: 500;
+        border-left: 5px solid #ffc107; /* Matches your 'Go To Cart' yellow */
+    }
+
+    .medicine-card {
+        transition: transform 0.2s;
+        border: 1px solid #eee;
+    }
+
+        .medicine-card:hover {
+            transform: translateY(-5px);
+        }
+</style>
+
+<div id="toast-container"></div>
+
+<div class="text-center">
+    <div class="content">
+        <nav class="navbar navbar-expand-lg navbar-dark card-header" style="background-color: var(--royal-dark, #1a237e); border-radius: 8px;">
+            <div class="container-fluid">
+                <span class="navbar-brand" id="welcomeUser">Welcome, @Context.Session.GetString("Username")</span>
+                <span class="text-white fw-bold ms-auto" style="font-size: 18px;">
+                    🛒 Cart: <span id="cartCount" class="badge bg-warning text-dark">0</span>
+                </span>
+            </div>
+        </nav>
+
+        <div class="contain mt-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-bold" style="color: var(--royal-dark);">Available Medicines</h3>
+                <select id="filterCategory" class="form-select w-auto shadow-sm">
+                    <option value="ALL">All Categories</option>
+                    <option value="Tablet">Tablet</option>
+                    <option value="Syrup">Syrup</option>
+                    <option value="Injection">Injection</option>
+                </select>
+            </div>
+
+            <div class="row" id="medicineList">
+                @foreach (var item in Model)
+                {
+                    <div class="col-md-6 col-lg-4 mb-4">
+                        <div class="card medicine-card p-3 shadow-sm h-100" data-category="@item.Category">
+                            <img src="@($"{ViewBag.BackendUrl}{item.ImagePath}")"
+                                 class="medicine-img mb-3 mx-auto"
+                                 style="height: 120px; object-fit: contain;" />
+
+                            <h5 class="fw-bold">@item.medicineName</h5>
+
+                            <p class="text-muted mb-2 text-start small">
+                                <strong>Category:</strong> @item.Category <br>
+                                <strong>Price:</strong> <span class="text-success fw-bold">₹@item.Price</span> <br>
+                                <strong>Stock:</strong> <span id="stock_display_@item.MedicineId">@item.StockQuantity</span> <br>
+                                <strong>Expiry:</strong> @item.ExpiryDate.ToShortDateString()
+                            </p>
+
+                            <div class="d-flex align-items-center justify-content-center mt-auto pt-2">
+                                <button class="btn btn-outline-danger btn-sm minusBtn px-3" data-id="@item.MedicineId">-</button>
+                                <span class="mx-3 fw-bold qty fs-5" id="qty_@item.MedicineId">0</span>
+                                <button class="btn btn-success btn-sm plusBtn px-3"
+                                        data-id="@item.MedicineId"
+                                        data-stock="@item.StockQuantity">
+                                    +
+                                </button>
+                            </div>
+
+                            @if (item.StockQuantity <= 0)
+                            {
+                                <div class="badge bg-danger mt-2">Out of Stock</div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="mt-4">
+                <button class="btn btn-lg fw-bold w-100 shadow" id="goToCart"
+                        style="background: #ffc107; color: #000;"
+                        data-url="@Url.Action("carted_med", "Prescription")">
+                    Review Order & Go To Cart ➜
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        window.AppConfig = {
+            token: "@Context.Session.GetString("JWT")",
+            userId: "@Context.Session.GetString("UserId")",
+            role: "@Context.Session.GetString("Role")"
+        };
+
+        if (window.AppConfig.token) {
+            sessionStorage.setItem("token", window.AppConfig.token);
+            sessionStorage.setItem("userId", window.AppConfig.userId);
+        }
+
+        $(document).ready(function () {
+            const userId = sessionStorage.getItem("userId");
+            const apiBaseUrl = "https://localhost:7225/";
+
+            // Custom Toast Function instead of alert()
+            function showToast(message, isError = false) {
+                const toast = $('<div class="custom-toast">' + message + '</div>');
+                if(isError) toast.css('border-left', '5px solid #dc3545');
+                $('#toast-container').append(toast);
+                toast.fadeIn(400).delay(2500).fadeOut(400, function() { $(this).remove(); });
+            }
+
+            // 1. Filtering Logic
+            $("#filterCategory").on("change", function () {
+                const selected = $(this).val();
+                $(".medicine-card").each(function () {
+                    const cardCategory = $(this).data("category");
+                    const parentCol = $(this).closest(".col-md-6");
+                    (selected === "ALL" || cardCategory === selected) ? parentCol.fadeIn(200) : parentCol.fadeOut(200);
+                });
+            });
+
+            // 2. Initial Cart Load
+            if (userId) {
+                $.get(`${apiBaseUrl}api/cart/${userId}`, function (data) {
+                    const items = data.items || data;
+                    if (items && Array.isArray(items)) {
+                        items.forEach(item => {
+                            $(`#qty_${item.medicineId}`).text(item.quantity);
+                        });
+                        $('#cartCount').text(items.length);
+                    }
+                });
+            }
+
+            // 3. Plus Button (+)
+            $(document).on('click', '.plusBtn', function () {
+                const medId = $(this).data('id');
+                const maxStock = parseInt($(this).data('stock'));
+                const currentQty = parseInt($(`#qty_${medId}`).text());
+
+                if (currentQty >= maxStock) {
+                    showToast("Maximum stock reached (" + maxStock + ")", true);
+                    return;
+                }
+                updateCartAPI(medId, 1);
+            });
+
+            // 4. Minus Button (-)
+            $(document).on('click', '.minusBtn', function () {
+                const medId = $(this).data('id');
+                const currentQty = parseInt($(`#qty_${medId}`).text());
+                if (currentQty > 0) {
+                    updateCartAPI(medId, -1);
+                }
+            });
+
+            // 5. Navigation
+            $('#goToCart').on('click', function() {
+                window.location.href = $(this).data('url');
+            });
+
+            // 6. API Call Function
+            function updateCartAPI(medId, change) {
+                if (!userId || userId === "null") {
+                    showToast("Please log in to continue", true);
+                    return;
+                }
+
+                $.ajax({
+                    url: `${apiBaseUrl}api/cart/add?customerId=${userId}&medicineId=${medId}&quantity=${change}`,
+                    type: 'POST',
+                    success: function (response) {
+                        let qtySpan = $(`#qty_${medId}`);
+                        let newQty = parseInt(qtySpan.text()) + change;
+                        qtySpan.text(newQty);
+
+                        // Subtle success feedback
+                        if(change > 0) showToast("Added to cart");
+
+                        $.get(`${apiBaseUrl}api/cart/${userId}`, function (data) {
+                            const items = data.items || data;
+                            $('#cartCount').text(items ? items.length : 0);
+                        });
+                    },
+                    error: function (xhr) {
+                        showToast("Could not update cart. Stock limited.", true);
+                    }
+                });
+            }
+        });
+    </script>
+}

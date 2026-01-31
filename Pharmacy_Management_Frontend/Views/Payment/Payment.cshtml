@@ -1,0 +1,354 @@
+﻿@{
+ 
+    ViewData["Title"] = "Billing & Payment";
+ 
+}
+ 
+<div class="content">
+<main>
+<div id="main-content">
+<div class="d-flex justify-content-between align-items-center mb-4">
+<h3 class="mb-0" style="color: #2c3e50;">Billing & Payment</h3>
+<div>
+<button onclick="window.print()" class="btn btn-outline-primary me-2">Print Invoice</button>
+</div>
+</div>
+ 
+            <div class="row g-4">
+<div class="col-lg-8">
+<div class="card shadow-sm border-0 mb-3">
+<div class="card-body">
+<div class="d-flex justify-content-between align-items-center mb-3">
+<h5 class="mb-0">Invoice Items</h5>
+<span class="badge bg-primary" id="cart-count">0 Items</span>
+</div>
+ 
+                            <div class="table-responsive">
+<table class="table align-middle" id="cart-table">
+<thead class="card-header">
+<tr>
+<th>Medicine Name</th>
+<th class="text-center">Qty</th>
+<th class="text-end">Price (₹)</th>
+<th class="text-end">Total (₹)</th>
+</tr>
+</thead>
+<tbody id="billing-items-body">
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+ 
+                <div class="col-lg-4">
+<div class="card shadow-sm border-0 sticky-top" style="top: 20px;">
+<div class="card-body">
+<h6 class="fw-bold mb-3">Summary</h6>
+<div class="d-flex justify-content-between mb-2">
+<span>Subtotal</span>
+<span>₹<span id="summary-sub">0.00</span></span>
+</div>
+<div class="d-flex justify-content-between mb-2 text-muted">
+<span>GST (18%)</span>
+<span>₹<span id="summary-gst">0.00</span></span>
+</div>
+<hr>
+<div class="d-flex justify-content-between mb-4">
+<span class="h5 fw-bold">Total Payable</span>
+<span class="h5 fw-bold text-success">₹<span id="summary-total">0.00</span></span>
+</div>
+<div class="d-grid">
+<button class="btn btn-success btn-lg fw-bold" id="open-payment-modal-btn">
+ 
+                                    CONFIRM & PAY
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+ 
+    <div class="modal fade" id="paymentModal" tabindex="-1" aria-hidden="true">
+<div class="modal-dialog modal-dialog-centered">
+<div class="modal-content border-0 shadow-lg">
+<div class="modal-header bg-primary text-white">
+<h5 class="modal-title" style="color:white;">Confirm Billing Information</h5>
+<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+</div>
+<div class="modal-body">
+<form id="payment-form">
+<div class="row g-3">
+<div class="col-12">
+<label class="form-label fw-bold">Billing Name</label>
+<input type="text" class="form-control bg-light" id="billing-name" readonly>
+</div>
+<div class="col-12">
+<label class="form-label fw-bold">Billing Email</label>
+<input type="email" class="form-control bg-light" id="billing-email" readonly>
+</div>
+<div class="col-12">
+<label class="form-label fw-bold">Phone Number</label>
+<input type="text" class="form-control" id="billing-phone" required>
+</div>
+<div class="col-12">
+<label class="form-label fw-bold">Address</label>
+<textarea class="form-control" id="billing-address" rows="3" required></textarea>
+</div>
+<div class="col-12">
+<label class="form-label fw-bold">Payment Method</label>
+<select class="form-select" id="payMethod" required>
+<option value="Card">Credit/Debit Card</option>
+<option value="UPI">UPI</option>
+<option value="Netbanking">Net Banking</option>
+<option value="Cash">Cash</option>
+</select>
+</div>
+</div>
+</form>
+</div>
+<div class="modal-footer">
+<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+<button type="button" class="btn btn-primary px-4" id="confirm-pay-final">Proceed to Payment</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+@section Scripts {
+    <script>
+
+                $(document).ready(function () {
+
+                    const apiBaseUrl = "https://localhost:7225/api/";
+
+                    const userId = sessionStorage.getItem("userId");
+
+                    const token = sessionStorage.getItem("token");
+
+                    const orderIdFromUrl = sessionStorage.getItem("currentOrderId");
+
+                    // Redirect if no order ID is found in session
+
+                    if (!orderIdFromUrl) {
+
+                        alert("No active order found. Redirecting to your orders.");
+
+                        window.location.href = "/Medicine/my_order";
+
+                        return;
+
+                    }
+
+                    // 1. Fetch and Display Billing Items
+
+                    function loadBillingItems() {
+
+                        let fetchUrl = `${apiBaseUrl}Billing/${orderIdFromUrl}`;
+
+                        $.ajax({
+
+                            url: fetchUrl,
+
+                            type: 'GET',
+
+                            headers: { "Authorization": "Bearer " + token },
+
+                            success: function (data) {
+
+                                let rows = '';
+
+                                let subtotal = 0;
+
+                                // Handle potential case-sensitivity from C# DTO (items vs Items)
+
+                                const items = data.items || data.Items || [];
+
+                                if (items.length === 0) {
+
+                                    $('#billing-items-body').html('<tr><td colspan="4" class="text-center">No items found for this order.</td></tr>');
+
+                                    return;
+
+                                }
+
+                                items.forEach(item => {
+
+                                    // Map properties precisely
+
+                                    const name = item.medicineName || item.MedicineName;
+
+                                    const qty = item.quantity || item.Quantity;
+
+                                    const prc = item.price || item.Price;
+
+                                    const tot = item.total || (qty * prc);
+
+                                    rows += `<tr>
+                                        <td>${name}</td>
+                                        <td class="text-center">${qty}</td>
+                                        <td class="text-end">₹${parseFloat(prc).toFixed(2)}</td>
+                                        <td class="text-end fw-bold">₹${parseFloat(tot).toFixed(2)}</td>
+                                        </tr>`;
+
+                                    subtotal += tot;
+
+                                });
+
+                                $('#billing-items-body').html(rows);
+
+                                $('#cart-count').text(`${items.length} Items`);
+
+                                let gst = subtotal * 0.18;
+
+                                let grandTotal = subtotal + gst;
+
+                                $('#summary-sub').text(subtotal.toFixed(2));
+
+                                $('#summary-gst').text(gst.toFixed(2));
+
+                                $('#summary-total').text(grandTotal.toFixed(2));
+
+                            },
+
+                            error: function () {
+
+                                $('#billing-items-body').html('<tr><td colspan="4" class="text-center text-danger">Failed to load invoice details.</td></tr>');
+
+                            }
+
+                        });
+
+                    }
+
+                    // 2. Open Modal and Load User Profile
+
+                    $('#open-payment-modal-btn').on('click', function () {
+
+                        $.ajax({
+
+                            url: `${apiBaseUrl}User/Profile`,
+
+                            type: 'GET',
+
+                            headers: { "Authorization": "Bearer " + token },
+
+                            success: function (user) {
+
+                                // Use logical OR to handle empty fields
+
+                                $('#billing-name').val(user.name || user.username || "Customer");
+
+                                $('#billing-email').val(user.email || "");
+
+                                $('#billing-phone').val(user.phone || "");
+
+                                $('#billing-address').val(user.address || "");
+
+                                $('#paymentModal').modal('show');
+
+                            },
+
+                            error: function () {
+
+                                alert("Session expired. Please log in again.");
+
+                                window.location.href = "/Auth/LoginAndSignup";
+
+                            }
+
+                        });
+
+                    });
+
+                    // 3. Confirm and Trigger Payment logic
+
+                    $('#confirm-pay-final').on('click', function () {
+
+                        const tempPhone = $('#billing-phone').val();
+
+                        const tempAddress = $('#billing-address').val();
+
+                        if (!tempPhone || !tempAddress) {
+
+                            alert("Please provide a phone number and delivery address.");
+
+                            return;
+
+                        }
+
+                        processPaymentTransaction();
+
+                    });
+
+                    // 4. Process Payment (Saves to Database & Updates Order Status)
+
+                    function processPaymentTransaction() {
+
+                        const totalAmount = parseFloat($('#summary-total').text());
+
+                        // Map frontend selection to Backend Enum
+
+                        const methodMap = { "Card": 0, "UPI": 1, "Netbanking": 2, "Cash": 3 };
+
+                        const selectedMethod = $('#payMethod').val();
+
+                        const paymentRequest = {
+
+                            orderId: orderIdFromUrl,
+
+                            amount: totalAmount,
+
+                            paymentMethod: methodMap[selectedMethod] ?? 0
+
+                        };
+
+                        $.ajax({
+
+                            url: `${apiBaseUrl}Billing/process`,
+
+                            type: 'POST',
+
+                            headers: { "Authorization": "Bearer " + token },
+
+                            contentType: 'application/json',
+
+                            data: JSON.stringify(paymentRequest),
+
+                            success: function (response) {
+
+                                // CRITICAL: Clear the current order session
+
+                                sessionStorage.removeItem("currentOrderId");
+
+                                // Redirect back to My Orders with the success flag
+
+                                // This triggers the success toast in my_order.cshtml
+
+                                 window.location.href = "/Payment/PaymentSucess?paymentSuccess=true";
+
+                            },
+
+                            error: function (xhr) {
+
+                                const errorMsg = xhr.responseJSON ? xhr.responseJSON.message : "Payment failed. Please try again.";
+
+                                alert("Error: " + errorMsg);
+
+                            }
+
+                        });
+
+                    }
+
+                    // Initial load
+
+                    loadBillingItems();
+
+                });
+    </script>
+
+}

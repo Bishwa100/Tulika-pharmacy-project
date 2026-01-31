@@ -1,0 +1,208 @@
+﻿@using Microsoft.AspNetCore.Http
+@{
+    ViewData["Title"] = "Payment History";
+    Layout = "_AdminLayout";
+}
+
+<style>
+    /* Toast System for non-intrusive alerts */
+    #toast-container {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 10000;
+    }
+
+    .custom-toast {
+        background: #2c3e50;
+        color: #fff;
+        padding: 12px 24px;
+        border-radius: 8px;
+        margin-top: 10px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        display: none;
+        font-weight: 500;
+        border-left: 5px solid #3498db;
+    }
+
+    /* Modern Table UI */
+    .header h1 {
+        font-weight: 700;
+        color: #2c3e50;
+        font-size: 1.75rem;
+    }
+
+    .payment-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    .card-header-custom {
+        background: #fff;
+        border-bottom: 1px solid #edf2f7;
+        padding: 20px;
+        font-weight: 600;
+        color: #4a5568;
+    }
+
+    .table thead th {
+        background: #f8fafc;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.05em;
+        color: #718096;
+        border-top: none;
+    }
+
+    .table tbody tr {
+        transition: background 0.2s;
+    }
+
+        .table tbody tr:hover {
+            background-color: #f7fafc;
+        }
+
+    .badge-payment {
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 0.75rem;
+    }
+
+    .refresh-spin {
+        animation: spin 0.8s linear;
+    }
+
+    @@keyframes spin {
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+</style>
+
+<div id="toast-container"></div>
+
+<div class="content p-4">
+    <div id="payments" class="section">
+        <div class="header d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1><i class="fas fa-file-invoice-dollar text-primary me-2"></i> Payment History</h1>
+                <p class="text-muted small mb-0">Monitor all completed transactions and billing details</p>
+            </div>
+            @* <button class="btn btn-outline-primary shadow-sm" id="refreshBtn" onclick="syncPaymentData()">
+                <i class="fas fa-sync-alt me-1"></i> Refresh Payments
+            </button> *@
+        </div>
+
+        <div class="card payment-card">
+            <div class="card-header-custom d-flex justify-content-between align-items-center">
+                <span>Recent Transactions</span>
+                <span class="badge bg-soft-primary text-primary" id="totalCount">0 Records</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Order ID</th>
+                                <th>Customer</th>
+                                <th>Contact Info</th>
+                                <th>Category</th>
+                                <th class="text-end">Amount</th>
+                                <th>Method</th>
+                                <th>Date</th>
+                                <th class="text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="paymentTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function showToast(message, type = 'info') {
+            const colors = { success: '#2ecc71', error: '#e74c3c', info: '#3498db' };
+            const toast = $('<div class="custom-toast">' + message + '</div>');
+            toast.css('border-left', '5px solid ' + (colors[type] || colors.info));
+            $('#toast-container').append(toast);
+            toast.fadeIn(400).delay(2500).fadeOut(400, function() { $(this).remove(); });
+        }
+
+        $(document).ready(function () {
+            syncPaymentData();
+        });
+
+        function syncPaymentData() {
+            const token = "@Context.Session.GetString("JWT")";
+            const btnIcon = $('#refreshBtn i');
+
+            if (!token) {
+                showToast("Session expired. Please login again.", "error");
+                return;
+            }
+
+            // UI Loading state
+            btnIcon.addClass('refresh-spin');
+            $('#paymentTableBody').html('<tr><td colspan="8" class="text-center py-5"><div class="spinner-border spinner-border-sm text-primary me-2"></div> Loading transaction history...</td></tr>');
+
+            $.ajax({
+                url: "https://localhost:7225/api/PaymentHistory/completed",
+                type: "GET",
+                headers: { "Authorization": "Bearer " + token },
+                success: function (data) {
+                    let rows = '';
+                    $('#totalCount').text(`${data.length} Records`);
+
+                    if (data.length === 0) {
+                        rows = '<tr><td colspan="8" class="text-center py-4 text-muted fst-italic">No payment history found.</td></tr>';
+                    } else {
+                        data.forEach(p => {
+                            const payDate = new Date(p.paymentDate).toLocaleDateString('en-IN', {
+                                day: '2-digit', month: 'short', year: 'numeric'
+                            });
+
+                            // Dynamic Status Badge
+                            let statusBadge = `<span class="badge-payment bg-success text-white">${p.status}</span>`;
+                            if (p.status.toLowerCase().includes('fail') || p.status.toLowerCase().includes('reject')) {
+                                statusBadge = `<span class="badge-payment bg-danger text-white">${p.status}</span>`;
+                            } else if (p.status.toLowerCase().includes('pend')) {
+                                statusBadge = `<span class="badge-payment bg-warning text-dark">${p.status}</span>`;
+                            }
+
+                            rows += `
+                            <tr>
+                                <td class="ps-4"><strong>#${p.orderId.substring(0,6)}</strong></td>
+                                <td>
+                                    <div class="fw-bold text-dark">${p.customerName}</div>
+                                    <div class="text-muted small">${p.email}</div>
+                                </td>
+                                <td><span class="text-muted small"><i class="fas fa-phone-alt me-1"></i> ${p.phone}</span></td>
+                                <td><span class="badge bg-light text-secondary border">Medicine</span></td>
+                                <td class="text-end fw-bold text-dark">₹${p.amount.toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+                                <td><i class="far fa-credit-card me-1 text-muted"></i> ${p.paymentMethod}</td>
+                                <td><span class="text-muted small">${payDate}</span></td>
+                                <td class="text-center">${statusBadge}</td>
+                            </tr>`;
+                        });
+                    }
+                    $('#paymentTableBody').hide().html(rows).fadeIn(400);
+                    showToast("Payment data synchronized.", "success");
+                },
+                error: function (xhr) {
+                    showToast("Failed to load payments.", "error");
+                    $('#paymentTableBody').html('<tr><td colspan="8" class="text-danger text-center py-4">Error connecting to the billing server.</td></tr>');
+                },
+                complete: function() {
+                    btnIcon.removeClass('refresh-spin');
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,411 @@
+﻿/* --- ROOT VARIABLES: EXACT COLOR MATCHING --- */
+:root {
+    --royal: #002366; /* Deep Dark Blue for Brand */
+    --royal-blue: #0047AB; /* Brighter Royal for Accents */
+    --royal-grad: linear-gradient(135deg, #002366 0%, #0056b3 100%);
+    --light-blue: #00a8ff;
+    --bg-light-blue: #dceefc; /* The light blue background color */
+    --glass-bg: rgba(255, 255, 255, 0.7);
+    --text-main: #2d3436;
+    --transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    color: var(--text-main);
+    background-color: var(--bg-light-blue);
+    btn btn-primary-pill shadow-lgargin: 0;
+    overflow-x: hidden;
+}
+
+/* --- EXTERNAL NAVBAR (FIXED) --- */
+.nav-glass {
+    background: linear-gradient(to right, #0acffe 0%, #495aff 100%);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.nav-link {
+    color: var(--royal) !important;
+    font-weight: 600;
+}
+
+.btn-nav-login {
+    background: var(--royal);
+    /*    color: white !important;*/
+    padding: 8px 25px;
+    border-radius: 50px;
+    text-decoration: none;
+    transition: 0.3s;
+}
+
+.navbar-minimal {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(15px);
+    padding: 15px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    z-index: 1000;
+}
+
+.nav-link-top {
+    color: var(--royal) !important;
+    font-weight: 600;
+    margin: 0 15px;
+}
+/* --- MAIN BOX-WITHIN-A-BOX (CENTRAL PORTAL) --- */
+.hero-container-main {
+    background: white;
+    border-radius: 45px;
+    box-shadow: 0 40px 100px rgba(0, 35, 102, 0.12);
+    overflow: hidden;
+    margin-top: 10px; /* Offset for fixed navbar */
+    margin-bottom: 60px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+/* Blue Internal Header */
+.hero-top-header {
+    background: var(--royal-grad);
+    padding: 35px 50px;
+    color: white;
+}
+
+.brand-info {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.logo-plus-box {
+    background: white;
+    color: var(--royal);
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 1.5rem;
+}
+
+/* Internal Content Padding */
+.hero-body {
+    padding: 60px 50px;
+}
+
+.royal-text {
+    color: var(--royal);
+}
+
+.text-gradient-blue {
+    background: linear-gradient(90deg, #007bff, #00c6ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* --- MEDICINE INVENTORY GRID (NEW) --- */
+/* Styling for medicine images inside cards */
+.med-img-small {
+    width: 45px;
+    height: 85px;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2));
+}
+
+/* Ensure the cards use the grid layout defined earlier */
+.med-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+/* Border for Syrup category to distinguish it */
+.border-blue {
+    border-left: 5px solid #007bff !important;
+}
+
+/* Hover effect to make it feel premium */
+.animate-hover:hover {
+    transform: translateY(-5px);
+    background: #ffffff;
+    box-shadow: 0 10px 25px rgba(0, 71, 171, 0.1);
+    transition: all 0.3s ease;
+}
+
+.inventory-section {
+    padding: 0 50px 60px;
+}
+
+.category-heading {
+    font-weight: 700;
+    color: var(--royal);
+    margin-bottom: 25px;
+    border-left: 5px solid #007bff;
+    padding-left: 15px;
+}
+
+.med-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+}
+
+.med-card-glass {
+    background: rgba(240, 247, 255, 0.5);
+    backdrop-filter: blur(10px);
+    border: 1px solid white;
+    padding: 22px;
+    border-radius: 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: var(--transition);
+}
+
+    .med-card-glass:hover {
+        transform: translateY(-8px);
+        background: white;
+        box-shadow: 0 20px 40px rgba(0, 35, 102, 0.08);
+    }
+
+.med-price {
+    font-weight: 800;
+    color: var(--royal-blue);
+    font-size: 1.1rem;
+}
+
+/* --- DECORATIONS & PAGINATION --- */
+.dot-indicator .dot {
+    height: 8px;
+    width: 8px;
+    background-color: #cbd5e0;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+}
+
+.hero-pagination {
+    padding-bottom: 40px;
+}
+
+    .hero-pagination .p-dot {
+        height: 10px;
+        width: 10px;
+        background-color: #cbd5e0;
+        border-radius: 50%;
+        display: inline-block;
+        margin: 0 6px;
+        transition: var(--transition);
+    }
+
+        .hero-pagination .p-dot.active {
+            background-color: #007bff;
+            width: 30px;
+            border-radius: 12px;
+        }
+
+/* --- GLASS PROMO CARD --- */
+
+/* HERO */
+.hero-container-main {
+    background: white;
+    border-radius: 30px;
+    padding: 50px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+}
+
+.hero-promo-card {
+    padding: 30px;
+    max-width: 400px;
+    margin: auto;
+}
+
+.hero-promo-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 35px;
+    padding: 40px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.05);
+}
+
+/* --- BUTTONS --- */
+.btn-royal-pill {
+    background: #007bff;
+    color: white;
+    border-radius: 15px;
+    border: none;
+    padding: 14px 40px;
+    transition: var(--transition);
+    font-weight: 700;
+}
+
+    .btn-royal-pill:hover {
+        background: var(--royal);
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(0, 35, 102, 0.2);
+        color: white;
+    }
+
+
+/* Enable Smooth Scrolling for the whole page */
+html {
+    scroll-behavior: smooth;
+}
+
+/* About Us Specific Styles */
+#about-section {
+    border-top: 1px solid rgba(0, 0, 0, 0.05);
+    background: linear-gradient(to bottom, transparent, rgba(220, 238, 252, 0.2));
+}
+
+.about-image-wrapper {
+    position: relative;
+    padding: 20px;
+}
+
+.experience-badge {
+    position: absolute;
+    top: 10%;
+    right: 10%;
+    background: white;
+    padding: 20px;
+    border-radius: 20px;
+    box-shadow: 0 15px 30px rgba(0, 35, 102, 0.1);
+    text-align: center;
+    color: var(--royal);
+    z-index: 2;
+}
+
+/* Offset for the fixed navbar so the section title isn't hidden */
+#about-section {
+    scroll-margin-top: 100px;
+}
+
+
+/* --- ENHANCED FEATURE CARDS --- */
+.feature-card-premium {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 30px;
+    padding: 35px 25px;
+    text-align: center;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    /* Deep Shadow for "Pop" effect */
+    box-shadow: 0 10px 30px rgba(0, 35, 102, 0.05), 0 4px 8px rgba(0, 0, 0, 0.02);
+}
+
+    .feature-card-premium:hover {
+        transform: translateY(-12px);
+        background: #ffffff;
+        box-shadow: 0 25px 50px rgba(0, 35, 102, 0.12); /* Stronger shadow on hover */
+    }
+
+.highlight-border {
+    border: 1.5px solid #007bff !important;
+}
+
+/* Icon Box Styling */
+.feature-icon-box {
+    width: 65px;
+    height: 65px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    color: white;
+    margin: 0 auto 15px;
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+}
+
+.bg-royal {
+    background: linear-gradient(135deg, #002366, #0047AB);
+}
+
+.bg-primary {
+    background: linear-gradient(135deg, #007bff, #00c6ff);
+}
+
+.bg-dark {
+    background: linear-gradient(135deg, #1e293b, #334155);
+}
+
+/* Decorative line under cards */
+.feature-status-line {
+    height: 4px;
+    width: 40px;
+    background: #e2e8f0;
+    margin: 20px auto 0;
+    border-radius: 10px;
+    transition: width 0.3s ease;
+}
+
+.feature-card-premium:hover .feature-status-line {
+    width: 80px;
+    background: #007bff;
+}
+
+.letter-spacing {
+    letter-spacing: 2px;
+}
+/* --- ANIMATIONS --- */
+.animate-float {
+    animation: floatY 4s infinite ease-in-out;
+}
+
+@keyframes floatY {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-20px);
+    }
+}
+
+/* --- FOOTER (IMAGE MATCH) --- */
+.footer-dark {
+    background: #002366;
+    color: white;
+}
+
+.footer-custom {
+    background: var(--royal);
+    color: white;
+    padding-top: 80px;
+    padding-bottom: 40px;
+    border-top-left-radius: 60px;
+    border-top-right-radius: 60px;
+}
+
+    .footer-custom h4, .footer-custom h6 {
+        color: white;
+        font-weight: 700;
+    }
+
+.glass {
+    background: rgba(255,255,255,0.65);
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(255,255,255,0.4);
+    box-shadow: 0 10px 30px rgba(0,35,102,0.1);
+    border-radius: 20px;
+    transition: 0.4s ease;
+}
+
+    .glass:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 20px 40px rgba(0,35,102,0.2);
+    }
+
+.glass-input-group .form-control {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: white;
+    border-radius: 12px 0 0 12px;
+}
+
+.glass-input-group .btn {
+    border-radius: 0 12px 12px 0;
+}

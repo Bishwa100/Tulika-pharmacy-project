@@ -1,0 +1,212 @@
+﻿@using Microsoft.AspNetCore.Http
+@{
+    ViewData["Title"] = "Pharmacist Dashboard";
+    Layout = "_PharmacistLayout";
+}
+
+<style>
+    /* Toast System */
+    #toast-container {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 10000;
+    }
+
+    .custom-toast {
+        background: #2c3e50;
+        color: #fff;
+        padding: 12px 24px;
+        border-radius: 8px;
+        margin-top: 10px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        display: none;
+        font-weight: 500;
+        border-left: 5px solid #3498db;
+    }
+
+    /* Dashboard Card Styling */
+    .stat-card {
+        transition: all 0.3s ease;
+        border: none;
+        border-radius: 12px;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1) !important;
+        }
+
+    .metric-value {
+        font-size: 2.2rem;
+        transition: opacity 0.3s;
+    }
+
+    .refresh-spin {
+        animation: spin 0.8s linear;
+    }
+
+    @@keyframes spin {
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+</style>
+
+<div id="toast-container"></div>
+
+<div class="content">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-0">Pharmacist Dashboard</h3>
+                <p class="text-muted small mb-0">Overview of pharmacy operations and inventory</p>
+            </div>
+            <button class="btn btn-white shadow-sm border px-3" id="refreshBtn" onclick="loadDashboardData()">
+                <i class="fas fa-sync-alt me-2 text-primary"></i> Refresh Data
+            </button>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="card stat-card shadow-sm p-3 border-start border-danger border-4 h-100">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="text-muted text-uppercase small fw-bold">Low Stock Items</h6>
+                        <i class="fas fa-exclamation-triangle text-danger opacity-50"></i>
+                    </div>
+                    <h2 id="lowStockCount" class="metric-value text-danger fw-bold">0</h2>
+                    <small id="lowStockDetails" class="text-muted d-block text-truncate fst-italic">Checking stock...</small>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card stat-card shadow-sm p-3 border-start border-warning border-4 h-100">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="text-muted text-uppercase small fw-bold">Pending Prescriptions</h6>
+                        <i class="fas fa-file-prescription text-warning opacity-50"></i>
+                    </div>
+                    <h2 id="pendingPresCount" class="metric-value text-warning fw-bold">0</h2>
+                    <small class="text-muted">Awaiting validation</small>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card stat-card shadow-sm p-3 border-start border-secondary border-4 h-100">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="text-muted text-uppercase small fw-bold">Expiring Soon</h6>
+                        <i class="fas fa-hourglass-end text-secondary opacity-50"></i>
+                    </div>
+                    <h2 id="expiringCount" class="metric-value text-dark fw-bold">0</h2>
+                    <small id="expiringDetails" class="text-muted d-block text-truncate">Within next 30 days</small>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card stat-card shadow-sm p-3 border-start border-info border-4 h-100">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="text-muted text-uppercase small fw-bold">Open Tickets</h6>
+                        <i class="fas fa-ticket-alt text-info opacity-50"></i>
+                    </div>
+                    <h2 id="openTicketsCount" class="metric-value text-info fw-bold">0</h2>
+                    <small class="text-muted">Support requests</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-5 text-center opacity-75">
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        window.AppConfig = {
+            token: "@Context.Session.GetString("JWT")",
+            userId: "@Context.Session.GetString("UserId")",
+            backendBaseUrl: "https://localhost:7225/"
+        };
+
+        if (window.AppConfig.token) {
+            sessionStorage.setItem("token", window.AppConfig.token);
+            sessionStorage.setItem("userId", window.AppConfig.userId);
+        }
+
+        function showToast(message, type = 'info') {
+            const colors = { success: '#2ecc71', error: '#e74c3c', info: '#3498db' };
+            const toast = $('<div class="custom-toast">' + message + '</div>');
+            toast.css('border-left', '5px solid ' + (colors[type] || colors.info));
+            $('#toast-container').append(toast);
+            toast.fadeIn(400).delay(2500).fadeOut(400, function() { $(this).remove(); });
+        }
+
+        async function loadDashboardData() {
+            const token = sessionStorage.getItem("token") || window.AppConfig.token;
+            const btnIcon = document.querySelector('#refreshBtn i');
+
+            if (!token) {
+                showToast("Session expired. Please log in.", "error");
+                return;
+            }
+
+            // UI Feedback
+            btnIcon.classList.add('refresh-spin');
+            $('.metric-value').css('opacity', '0.5');
+
+            const headers = {
+                'Authorization': `Bearer ${token}`,
+                'Accept': 'application/json'
+            };
+
+            try {
+                // Execute all fetches in parallel for speed
+                const [lowStockRes, expiryRes, presRes, ticketRes] = await Promise.all([
+                    fetch(`${window.AppConfig.backendBaseUrl}api/pharmacist/dashboard/low-stock`, { headers }),
+                    fetch(`${window.AppConfig.backendBaseUrl}api/pharmacist/dashboard/expiring-soon`, { headers }),
+                    fetch(`${window.AppConfig.backendBaseUrl}api/pharmacist/dashboard/prescriptions-summary`, { headers }),
+                    fetch(`${window.AppConfig.backendBaseUrl}api/pharmacist/dashboard/pending-tickets`, { headers })
+                ]);
+
+                // 1. Update Low Stock
+                if (lowStockRes.ok) {
+                    const data = await lowStockRes.json();
+                    document.getElementById('lowStockCount').innerText = data.length;
+                    document.getElementById('lowStockDetails').innerText = data.length > 0
+                        ? data.slice(0, 2).map(m => m.medicineName || m.MedicineName).join(', ') + (data.length > 2 ? '...' : '')
+                        : "All stock levels normal";
+                }
+
+                // 2. Update Expiry
+                if (expiryRes.ok) {
+                    const data = await expiryRes.json();
+                    document.getElementById('expiringCount').innerText = data.length;
+                    document.getElementById('expiringDetails').innerText = data.length > 0
+                        ? data.slice(0, 2).map(m => m.medicineName || m.MedicineName).join(', ') + (data.length > 2 ? '...' : '')
+                        : "No medicines expiring soon";
+                }
+
+                // 3. Update Prescriptions
+                if (presRes.ok) {
+                    const data = await presRes.json();
+                    document.getElementById('pendingPresCount').innerText = data.pendingCount ?? data.PendingCount ?? 0;
+                }
+
+                // 4. Update Tickets
+                if (ticketRes.ok) {
+                    const data = await ticketRes.json();
+                    document.getElementById('openTicketsCount').innerText = data.length;
+                }
+
+                showToast("Dashboard updated successfully", "success");
+
+            } catch (error) {
+                console.error("Dashboard Error:", error);
+                showToast("Failed to fetch latest data.", "error");
+            } finally {
+                btnIcon.classList.remove('refresh-spin');
+                $('.metric-value').css('opacity', '1');
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", loadDashboardData);
+    </script>
+}

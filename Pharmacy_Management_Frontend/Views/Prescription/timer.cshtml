@@ -1,0 +1,245 @@
+﻿@{
+    ViewData["Title"] = "Processing Prescription";
+}
+
+<style>
+    /* Pulse Animation for the icon */
+    .pulse-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .pulse-icon {
+        width: 80px;
+        height: 80px;
+        background: #e0f2fe;
+        color: #0ea5e9;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        position: relative;
+        animation: pulse-blue 2s infinite;
+    }
+
+    @@keyframes pulse-blue {
+        0% {
+            box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.4);
+        }
+
+        70% {
+            box-shadow: 0 0 0 20px rgba(14, 165, 233, 0);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(14, 165, 233, 0);
+        }
+    }
+
+    .timer-card {
+        border-radius: 24px;
+        overflow: hidden;
+        border: none;
+        margin-top: 3rem;
+    }
+
+    .status-step {
+        display: flex;
+        align-items: center;
+        margin-bottom: 15px;
+        padding: 10px;
+        border-radius: 12px;
+        background: #f8fafc;
+        transition: 0.3s;
+    }
+
+        .status-step.active {
+            background: #f0fdf4;
+            border-left: 4px solid #22c55e;
+        }
+
+    .step-icon {
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 15px;
+    }
+
+    .table-custom {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+    }
+
+        .table-custom th {
+            background: #f1f5f9;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748b;
+        }
+</style>
+
+<div class="content bg-light min-vh-100">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <div class="card shadow-lg timer-card">
+                    <div class="card-body p-5">
+                        <div class="text-center">
+                            <div class="pulse-container">
+                                <div class="pulse-icon" id="mainIcon">
+                                    <i class="bi bi-hourglass-split"></i>
+                                </div>
+                            </div>
+                            <h3 class="fw-bold text-dark">Verifying Prescription</h3>
+                            <p class="text-muted">Our pharmacists are currently reviewing your documents. This usually takes 1-2 minutes.</p>
+                        </div>
+
+                        <div class="table-responsive table-custom mt-4">
+                            <table class="table mb-0" id="userStatusTable">
+                                <thead>
+                                    <tr>
+                                        <th class="border-0">Prescription ID</th>
+                                        <th class="border-0">Doctor Name</th>
+                                        <th class="border-0">Date Uploaded</th>
+                                        <th class="border-0">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="align-middle">
+                                        <td id="pid" class="fw-bold text-secondary">---</td>
+                                        <td id="doctor">---</td>
+                                        <td id="date" class="small">---</td>
+                                        <td>
+                                            <span id="statusBadge" class="badge rounded-pill bg-warning text-dark px-3 py-2">
+                                                <span class="spinner-grow spinner-grow-sm me-1" role="status"></span>Pending
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="mt-5">
+                            <div class="status-step active" id="step1">
+                                <div class="step-icon bg-success text-white"><i class="bi bi-check2"></i></div>
+                                <div>
+                                    <h6 class="mb-0 fw-bold">Upload Successful</h6>
+                                    <small class="text-muted">Your prescription has been safely received.</small>
+                                </div>
+                            </div>
+                            <div class="status-step" id="step2">
+                                <div class="step-icon bg-primary text-white" id="step2Icon"><i class="bi bi-search"></i></div>
+                                <div>
+                                    <h6 class="mb-0 fw-bold">Pharmacist Review</h6>
+                                    <small class="text-muted">Verification against medical standards in progress.</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-center mt-5">
+                            <button class="btn btn-link text-decoration-none text-muted small" onclick="loadPrescription()">
+                                <i class="bi bi-arrow-clockwise me-1"></i> Manual Refresh
+                            </button>
+                            <br />
+                            <a href="/Home/Index" class="btn btn-danger rounded-pill px-5 mt-3 shadow-sm">
+                                Cancel Order
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-center mt-4 text-muted small">
+                    <i class="bi bi-shield-check me-1"></i> Secure 256-bit encrypted medical processing
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const userId = sessionStorage.getItem("userId");
+            const prescriptionId = sessionStorage.getItem("currentPrescriptionId");
+
+            if (!prescriptionId) {
+                window.location.href = '/Home/Index';
+                return;
+            }
+
+            // Initial load
+            fetchLatestStatus();
+
+            const checkInterval = setInterval(fetchLatestStatus, 5000);
+
+            function fetchLatestStatus() {
+                $.ajax({
+                    url: `https://localhost:7225/api/Prescription/latest?customerId=${userId}`,
+                    type: "GET",
+                    headers: { "Authorization": "Bearer " + sessionStorage.getItem("token") },
+                    success: function(data) {
+                        if(data) {
+                            updateUI(data);
+
+                            if (data.status === "Validated") {
+                                clearInterval(checkInterval);
+                                handleSuccess();
+                            } else if (data.status === "Rejected") {
+                                clearInterval(checkInterval);
+                                handleFailure();
+                            }
+                        }
+                    },
+                    error: function() { /* Connection lost or unauthorized */ }
+                });
+            }
+
+            function updateUI(data) {
+                // Using the safe substring approach
+                $('#pid').text(data.prescriptionId?.substring(0, 8) || "---");
+                $('#doctor').text(data.doctorName || "Reviewing...");
+
+                // FIXED TIME LOGIC: Forces local timezone display
+                if (data.issuedDate) {
+                    const localDate = new Date(data.issuedDate);
+                    const formattedDate = localDate.toLocaleString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true
+                    });
+                    $('#date').text(formattedDate);
+                }
+
+                $('#step2').addClass('active');
+                if($('#step2Icon').find('.spinner-border').length === 0) {
+                    $('#step2Icon').html('<span class="spinner-border spinner-border-sm"></span>');
+                }
+            }
+
+            function handleSuccess() {
+                $('#statusBadge').removeClass('bg-warning text-dark').addClass('bg-success text-white').html('<i class="bi bi-check-circle me-1"></i> Validated');
+                setTimeout(function() {
+                    window.location.href = '/Medicine/my_order';
+                }, 1500);
+            }
+
+            function handleFailure() {
+                $('#statusBadge').removeClass('bg-warning text-dark').addClass('bg-danger text-white').html('<i class="bi bi-x-circle me-1"></i> Rejected');
+            }
+        });
+
+        function loadPrescription() {
+            location.reload();
+        }
+    </script>
+}

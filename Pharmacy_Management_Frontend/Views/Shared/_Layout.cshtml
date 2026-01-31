@@ -1,0 +1,308 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+
+        /* Custom styling for the Sky Blue Rounded Modal */
+
+        .sky-blue-modal {
+            background-color: #e3f2fd !important; /* Sky Blue */
+
+            border-radius: 25px !important;
+            border: none;
+        }
+
+            .sky-blue-modal .modal-header {
+                border-bottom: none;
+            }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-left d-flex align-items-center">
+            <button id="sidebarToggle" class="btn btn-light btn-sm" type="button"> ☰ </button>
+            <div class="d-flex align-items-center">
+                <img src="/images/logo.png" alt="Logo" width="40" height="40">
+                <span class="brand">PharmaCare</span>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <div class="dropdown ms-auto">
+                <button class="btn btn-outline-light dropdown-toggle d-flex align-items-center"
+                        type="button"
+                        id="userDropdown"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false">
+                    <i class="bi bi-person-circle fs-5 me-2"></i>
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                    <li><a class="dropdown-item" href="@Url.Action("profile", "Profile")"><i class="bi bi-person me-2"></i> Profile</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="@Url.Action("LoginAndSignup", "Auth")" id="logoutBtn"><i class="bi bi-box-arrow-right me-2"></i> Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </header>
+
+    <aside id="sidebar" aria-label="Sidebar" class="list-group">
+        <a href="@Url.Action("Index", "Home")" class="list-group-item list-group-item-action nav-link">Dashboard</a>
+        <a href="@Url.Action("carted_med", "Prescription")" class="list-group-item list-group-item-action nav-link">Cart & Prescription</a>
+        <a href="@Url.Action("my_order", "Medicine")" class="list-group-item list-group-item-action nav-link">My Orders</a>
+        <a href="@Url.Action("payment", "Payment")" class="list-group-item list-group-item-action nav-link">Billing & Payment</a>
+        <a href="@Url.Action("support", "Support")" class="list-group-item list-group-item-action nav-link">Support</a>
+        <a href="@Url.Action("profile", "Profile")" class="list-group-item list-group-item-action nav-link">Profile</a>
+    </aside>
+
+    <div class="container">
+        <main role="main" class="pb-3">
+
+            @RenderBody()
+        </main>
+    </div>
+
+    <section class="newsletter">
+        <div class="about-container">
+            <div class="about-card">
+                <h3>About PharmaCare</h3>
+                <p>
+
+                    PharmaCare is a complete pharmacy management system designed to simplify operations, improve accuracy, and enhance patient care.
+
+                    From prescriptions and inventory to billing and compliance, our platform empowers pharmacies to work smarter and focus on what matters most—building trust and delivering better healthcare.
+
+                    We understand that pharmacies are at the heart of community healthcare, and our mission is to empower them with tools that make daily operations smoother, faster, and more accurate.
+
+                    From managing prescriptions and patient records to tracking inventory in real time, PharmaCare ensures that pharmacists can focus on what truly matters: patient care and safety.
+                </p>
+            </div>
+
+            <div class="about-media">
+                <video autoplay muted loop>
+                    <source src="/images/pharmavideo.mp4" type="video/mp4">
+
+                    Your browser does not support the video tag.
+                </video>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer bg-dark text-light pt-5" id="footerMain">
+        <div class="container">
+            <div class="row g-4 pb-4 border-bottom border-secondary">
+                <div class="col-12 col-sm-6 col-lg-2">
+                    <h6 class="mb-3">ABOUT</h6>
+                    <ul class="list-unstyled small m-0">
+                        <li><a href="#" data-bs-toggle="modal" data-bs-target="#contactModal">Contact Us</a></li>
+                        <li><a href="#" data-bs-toggle="modal" data-bs-target="#aboutUsModal">About Us</a></li>
+                        <li><a href="#" data-bs-toggle="modal" data-bs-target="#careerModal">Careers</a></li>
+                        <li><a href="#" data-bs-toggle="modal" data-bs-target="#corpModal">Corporate Information</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-2">
+                    <h6 class="mb-3">PHARMA PARTNERS</h6>
+                    <ul class="list-unstyled small m-0">
+                        <li><a>Pfizer Inc.</a></li>
+                        <li><a>Novartis</a></li>
+                        <li><a>Johnson & Johnson</a></li>
+                        <li><a>Roche Holding</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-2">
+                    <h6 class="mb-3">HELP</h6>
+                    <ul class="list-unstyled small m-0">
+                        <li><a href="@Url.Action("payment", "Payment")">Payments</a></li>
+                        <li><a href="#" data-bs-toggle="modal" data-bs-target="#cancelModal">Cancellation &amp; Returns</a></li>
+                        <li><a>FAQ</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <h6 class="mb-3">CONSUMER POLICY</h6>
+                    <ul class="list-unstyled small m-0">
+                        <li><a href="#" data-bs-toggle="modal" data-bs-target="#cancelModal">Cancellation &amp; Returns</a></li>
+                        <li><a href="#">Terms of Use</a></li>
+                        <li><a href="#" data-bs-toggle="modal" data-bs-target="#securityModal">Security</a></li>
+                        <li><a href="#" data-bs-toggle="modal" data-bs-target="#privacyModal">Privacy</a></li>
+                        <li><a href="#" data-bs-toggle="modal" data-bs-target="#sitemapModal">Sitemap</a></li>
+                        <li><a href="#" data-bs-toggle="modal" data-bs-target="#eprModal">EPR Compliance</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-12 col-lg-3">
+                    <h6 class="mb-3">Mail Us:</h6>
+                    <p class="small text-muted mb-3">
+
+                        PharmaCare Pvt Ltd,<br />
+
+                        Buildings Alyssa, Begonia &amp; Clove Embassy Tech Village,<br />
+
+                        Outer Ring Road, Devarabeesanahalli Village,<br />
+
+                        Siruseri, Chennai, India
+                    </p>
+                    <h6 class="mb-2">Social:</h6>
+                    <div class="d-flex align-items-center gap-3">
+                        <a aria-label="Facebook"><i class="bi bi-facebook fs-5"></i></a>
+                        <a aria-label="X"><i class="bi bi-twitter-x fs-5"></i></a>
+                        <a aria-label="YouTube"><i class="bi bi-youtube fs-5"></i></a>
+                        <a aria-label="Instagram"><i class="bi bi-instagram fs-5"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container d-flex justify-content-center align-items-center py-3">
+            <div class="row">
+                <div class="col-12 text-center">
+                    <span class="small text-muted">© 2025–2026 PharmaCare.com</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <div class="modal fade" id="aboutUsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered text-dark">
+            <div class="modal-content sky-blue-modal">
+                <div class="modal-header">
+                    <h5 class="fw-bold">About PharmaCare</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>PharmaCare is a complete pharmacy management system designed to simplify operations, improve accuracy, and enhance patient care.</p>
+                    <p>From prescriptions and inventory to billing and compliance, our platform empowers pharmacies to work smarter and focus on what matters most—building trust and delivering better healthcare.</p>
+                    <p>We understand that pharmacies are at the heart of community healthcare, and our mission is to empower them with tools that make daily operations smoother, faster, and more accurate.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="contactModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered text-dark">
+            <div class="modal-content">
+                <div class="modal-header"><h5>Contact Us</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body text-center">
+                    <p class="mb-1 text-muted">Support Emails:</p>
+                    <div id="randomEmails" class="fw-bold text-primary mb-3"></div>
+                    <p class="mb-1 text-muted">Customer Care:</p>
+                    <h5 class="fw-bold">+91 98765 43210</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="careerModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered text-dark text-center">
+            <div class="modal-content p-4 border-0 shadow" style="border-radius: 20px;">
+                <div class="modal-body">
+                    <i class="bi bi-briefcase text-info display-4"></i>
+                    <h2 class="mt-3 fw-bold">We are Recruiting!</h2>
+                    <p>Join PharmaCare and help us redefine digital healthcare.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="corpModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered text-dark">
+            <div class="modal-content">
+                <div class="modal-header"><h5>Corporate Information</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body"><p>PharmaCare Pvt Ltd is a registered entity. CIN: U12345TN2025PTC123456. Registered in Chennai, Tamil Nadu.</p></div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="modal fade" id="cancelModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered text-dark">
+            <div class="modal-content text-center py-4">
+                <div class="modal-body">
+                    <h5 class="text-danger fw-bold">Want to cancel order?</h5>
+                    <p>Please contact customer care at 1800-PHARMA for assistance.</p>
+                    <button type="button" class="btn btn-secondary btn-sm mt-2" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="securityModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered text-dark">
+            <div class="modal-content">
+                <div class="modal-header"><h5>Security</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body"><p>Your data is encrypted with industry-standard 256-bit SSL technology.</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="privacyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered text-dark">
+            <div class="modal-content">
+                <div class="modal-header"><h5>Privacy Policy</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body"><p>We value your privacy. Your medical history is never shared with third parties.</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="eprModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered text-dark">
+            <div class="modal-content">
+                <div class="modal-header"><h5>EPR Compliance</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body"><p>PharmaCare adheres to Extended Producer Responsibility guidelines.</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="sitemapModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered text-dark">
+            <div class="modal-content">
+                <div class="modal-header"><h5>Sitemap</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">Home / Dashboard</li>
+                        <li class="list-group-item">Prescription Management</li>
+                        <li class="list-group-item">Order History</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/scripts.js" asp-append-version="true"></script>
+    <script>
+
+        $("#sidebarToggle").on("click", function() {
+
+          $("#sidebar").toggleClass("active");
+
+          $(".content, footer, .newsletter").toggleClass("sidebar-active");
+
+        });
+
+        const supportEmails = ["support@pharmacare.com", "care@pharmacare.com", "helpdesk@pharmacare.com", "info@pharmacare.com"];
+
+        const contactModalEl = document.getElementById('contactModal');
+
+        contactModalEl.addEventListener('show.bs.modal', function () {
+
+            const shuffled = [...supportEmails].sort(() => 0.5 - Math.random());
+
+            document.getElementById('randomEmails').innerHTML = shuffled[0] + "<br>" + shuffled[1];
+
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

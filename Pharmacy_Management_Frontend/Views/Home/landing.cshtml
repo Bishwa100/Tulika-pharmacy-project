@@ -1,0 +1,189 @@
+﻿@model IEnumerable<Pharmacy_Management_Frontend.Models.DTO.MedicineViewDto>
+@{
+    ViewData["Title"] = "Landing";
+    Layout = "~/Views/Shared/_landingLayout.cshtml";
+}
+ 
+<div class="container py-5">
+    <div class="hero-portal-box animate-fade-in">
+        <div class="portal-header-accent">
+            <div class="d-flex align-items-center gap-3"></div>
+ 
+            <div class="hero-body row align-items-center p-4 p-md-5">
+                <div class="col-lg-6">
+                    <div class="status-dots mb-3"><span></span><span></span><span></span></div>
+                    <h1 class="display-4 fw-bold royal-text">
+                        Pharmacy <br /> Management System
+                    </h1>
+                    <p class="text-muted mt-3 fs-5">
+                        A secure, enterprise-grade digital pharmacy platform connecting
+                        patients, pharmacists, and administrators.
+                    </p>
+                    <div class="mt-4">
+                        <button type="button" 
+                                class="btn btn-royal-pill shadow-lg" 
+                                onclick="location.href='@Url.Action("LoginAndSignup","Auth")'">
+                            Launch Dashboard
+                        </button>
+                    </div>
+                </div>
+ 
+                <div class="col-lg-6 text-center mt-5 mt-lg-0">
+                    <div class="hero-promo-card glass-premium animate-float">
+                        <h4 class="fw-bold royal-text">Secure Rx Processing</h4>
+                        <p class="small text-muted">Prescription validation and real-time order processing.</p>
+                        <div class="py-3">
+                            <i class="fas fa-user-md fa-7x text-primary opacity-75"></i>
+                        </div>
+                        <!-- Learn More button triggers modal -->
+                        <button class="btn btn-outline-primary btn-sm rounded-pill px-4" 
+                                data-bs-toggle="modal" 
+                                data-bs-target="#learnMoreModal">
+                            Learn More
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+ 
+        <section class="features-section mt-5 px-5">
+            <div class="text-center mb-5">
+                <h5 class="text-primary fw-bold text-uppercase letter-spacing">Our Services</h5>
+                <h2 id="Services" class="section-title royal-text fw-bold">Tailored for Excellence</h2>
+            </div>
+ 
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="feature-card-premium glass-card h-100 animate-hover">
+                        <div class="feature-icon-box bg-royal">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                        <h5 class="fw-bold mt-3">Fast Rx Validation</h5>
+                        <p class="small text-muted">Upload your handwritten prescriptions and get them digitally verified by our experts in minutes, not hours.</p>
+                        <div class="feature-status-line"></div>
+                    </div>
+                </div>
+ 
+                <div class="col-md-4">
+                    <div class="feature-card-premium glass-card h-100 animate-hover highlight-border">
+                        <div class="feature-icon-box bg-primary">
+                            <i class="fas fa-headset"></i>
+                        </div>
+                        <h5 class="fw-bold mt-3">24/7 Active Support</h5>
+                        <p class="small text-muted">Our dedicated pharmacists and support staff are available round the clock to assist with your medical queries.</p>
+                        <div class="feature-status-line"></div>
+                    </div>
+                </div>
+ 
+                <div class="col-md-4">
+                    <div class="feature-card-premium glass-card h-100 animate-hover">
+                        <div class="feature-icon-box bg-dark">
+                            <i class="fas fa-boxes"></i>
+                        </div>
+                        <h5 class="fw-bold mt-3">Multi-Category Hub</h5>
+                        <p class="small text-muted">Extensive inventory management featuring Syrups, Tablets, and Injections with real-time stock tracking.</p>
+                        <div class="feature-status-line"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="mt-5 pt-4"></section>
+    </div>
+ 
+    <section class="info-strip-new glass mt-5 shadow-sm">
+        <div class="row text-center py-5">
+            <div class="col-md-3">
+                <h2 class="counter fw-bold royal-text">10k+</h2>
+                <p class="text-muted m-0">Active Users</p>
+            </div>
+            <div class="col-md-3">
+                <h2 class="counter fw-bold royal-text">500+</h2>
+                <p class="text-muted m-0">Pharmacists</p>
+            </div>
+            <div class="col-md-3">
+                <h2 class="counter fw-bold royal-text">99.9%</h2>
+                <p class="text-muted m-0">Accuracy Rate</p>
+            </div>
+            <div class="col-md-3">
+                <h2 class="counter fw-bold royal-text">24/7</h2>
+                <p class="text-muted m-0">Secure Access</p>
+            </div>
+        </div>
+    </section>
+</div>
+ 
+<!-- Learn More Modal -->
+<div class="modal fade" id="learnMoreModal" tabindex="-1" aria-labelledby="learnMoreLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content glass-card shadow-lg">
+      <div class="modal-header">
+        <h5 class="modal-title royal-text fw-bold" id="learnMoreLabel">Our Journey</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+       <div class="modal-body" style="max-height: 400px; overflow-y: auto;">
+          <h6 class="fw-bold text-primary">📜 Site History</h6>
+          <p class="text-muted">
+            Built in 2026, PharmaCare was envisioned as a next-generation digital pharmacy solution. 
+            What started as a small idea quickly grew into a nationwide platform trusted by thousands of patients. 
+            Our mission has always been simple: make healthcare faster, safer, and more accessible.
+          </p>
+
+          <h6 class="fw-bold text-primary mt-3">👥 Team & Workforce</h6>
+          <p class="text-muted">
+            Today, we proudly employ over 500+ pharmacists, medical experts, and support staff. 
+            Each member of our team is dedicated to ensuring prescriptions are handled with precision and care. 
+            Behind every order is a passionate workforce committed to your health.
+          </p>
+
+          <h6 class="fw-bold text-primary mt-3">⚙️ How We Work</h6>
+          <p class="text-muted">
+            Our system integrates cutting-edge AI validation, real-time inventory tracking, and secure patient data management. 
+            Prescriptions are verified digitally within minutes, medicines are dispatched with accuracy, and patients receive 
+            24/7 support through our platform. Convenience and trust are at the heart of everything we do.
+          </p>
+
+          <h6 class="fw-bold text-primary mt-3">💪 Struggles & Growth</h6>
+          <p class="text-muted">
+            The journey wasn’t easy. We faced challenges during the pandemic, supply chain disruptions, and the need to scale 
+            rapidly to meet demand. But through resilience, innovation, and teamwork, PharmaCare emerged stronger than ever. 
+            Today, we serve over 10,000 active users with a 99.9% accuracy rate.
+          </p>
+
+          <h6 class="fw-bold text-primary mt-3">🌟 Why Choose PharmaCare?</h6>
+          <p class="text-muted">
+            ✅ Instant prescription validation <br/>
+            ✅ Verified pharmacists at your service <br/>
+            ✅ Real-time stock updates <br/>
+            ✅ 24/7 digital support <br/>
+            ✅ Secure data encryption <br/>
+            <br/>
+            PharmaCare isn’t just a system — it’s your trusted healthcare partner. 
+            Join the revolution and experience pharmacy like never before!
+          </p>
+
+          <h6 class="fw-bold text-primary mt-3">🚀 Our Vision</h6>
+          <p class="text-muted">
+            By 2030, we aim to expand globally, connecting millions of patients with trusted pharmacists across continents. 
+            PharmaCare is more than a platform — it’s a movement towards smarter, safer, and more compassionate healthcare.
+          </p>
+        </div>
+
+     
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 

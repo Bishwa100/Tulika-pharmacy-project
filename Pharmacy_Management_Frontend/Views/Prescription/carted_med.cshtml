@@ -1,0 +1,388 @@
+﻿@using Pharmacy_Management_Frontend.Models.DTO
+@model List<CartDto>
+@{
+    ViewData["Title"] = "Cart & Prescription";
+    decimal itemTotal = Model?.Sum(m => m.Quantity * m.Price) ?? 0;
+    bool isCartEmpty = Model == null || !Model.Any();
+}
+
+<style>
+    /* --- Cart Specific Styles --- */
+    .cart-medicine-img {
+        width: 60px;
+        height: 60px;
+        object-fit: contain;
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 5px;
+        transition: transform 0.2s;
+    }
+
+    .medicine-card:hover .cart-medicine-img {
+        transform: scale(1.1);
+    }
+
+    .qty-control {
+        display: flex;
+        align-items: center;
+        background: #f1f5f9;
+        border-radius: 30px;
+        padding: 4px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .qty-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 50% !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: none;
+        background: white;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        color: #1e293b;
+        transition: all 0.2s;
+    }
+
+        .qty-btn:hover:not(:disabled) {
+            background: #3b82f6;
+            color: white;
+        }
+
+    .qty-number {
+        min-width: 40px;
+        text-align: center;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    /* --- Prescription Card Constraints --- */
+    .prescription-sidebar-wrapper {
+        position: sticky;
+        top: 110px;
+        z-index: 10;
+        height: fit-content;
+    }
+
+    .prescription-card {
+        border: none;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100vh - 130px);
+    }
+
+        .prescription-card .card-header {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+            padding: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .prescription-card .card-body {
+            overflow-y: auto;
+            flex-grow: 1;
+            background: white;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+            .prescription-card .card-body::-webkit-scrollbar {
+                display: none;
+            }
+
+    .upload-progress {
+        height: 4px;
+        display: none;
+        margin-top: 10px;
+    }
+
+    #toast-container > .toast-success {
+        background-color: #059669;
+    }
+
+    #toast-container > .toast-error {
+        background-color: #dc3545;
+    }
+</style>
+
+@* --- Modal for Confirmation --- *@
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-body text-center p-4">
+                <i class="bi bi-exclamation-circle text-warning mb-3" style="font-size: 3rem;"></i>
+                <h5 class="fw-bold">Remove Item?</h5>
+                <p class="text-muted">Are you sure you want to remove this medicine from your cart?</p>
+                <div class="d-flex justify-content-center gap-2 mt-4">
+                    <button type="button" class="btn btn-light px-4 rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger px-4 rounded-pill" id="confirmDeleteBtn">Remove</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="content bg-light min-vh-100" id="cartContainer" data-is-empty="@isCartEmpty.ToString().ToLower()">
+    <div class="container py-5">
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+                    <div class="card-header bg-primary py-3">
+                        <h5 class="mb-0 text-white fw-bold"><i class="bi bi-cart3 me-2"></i>Review Your Cart</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div id="medicinesList">
+                            @if (!isCartEmpty)
+                            {
+                                @foreach (var medicine in Model)
+                                {
+                                    var itemPrice = medicine.Quantity * medicine.Price;
+                                    <div class="medicine-card mb-3 p-3 bg-white border rounded-4 shadow-none" data-id="@medicine.MedicineId">
+                                        <div class="row align-items-center">
+                                            <div class="col-auto">
+                                                <img src="@(string.IsNullOrEmpty(medicine.ImagePath) ? "/images/default-med.png" : $"{ViewBag.BackendUrl}{medicine.ImagePath}")"
+                                                     class="cart-medicine-img border" alt="@medicine.medicineName" />
+                                            </div>
+                                            <div class="col">
+                                                <h6 class="mb-0 fw-bold text-dark">@medicine.medicineName</h6>
+                                                <small class="text-muted">₹@medicine.Price.ToString("0.00") / unit</small>
+                                            </div>
+                                            <div class="col-auto">
+                                                <div class="qty-control">
+                                                    <button class="qty-btn update-qty" data-id="@medicine.MedicineId" data-change="-1">
+                                                        <i class="bi bi-dash-lg"></i>
+                                                    </button>
+                                                    <span class="qty-number" id="qty-@medicine.MedicineId">@medicine.Quantity</span>
+                                                    <button class="qty-btn update-qty" data-id="@medicine.MedicineId" data-change="1" data-stock="@medicine.StockQuantity">
+                                                        <i class="bi bi-plus-lg"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="col-auto text-end" style="min-width: 100px;">
+                                                <small class="d-block text-muted small text-uppercase fw-bold" style="font-size: 0.65rem;">Subtotal</small>
+                                                <span class="fw-bold text-primary">₹@itemPrice.ToString("0.00")</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+
+                                <div class="mt-4 p-4 bg-white border rounded-4 shadow-sm">
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Item Total</span>
+                                        <span class="fw-bold">₹@itemTotal.ToString("0.00")</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Delivery Fee</span>
+                                        <span class="text-success fw-bold">FREE</span>
+                                    </div>
+                                    <hr class="my-3">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h4 class="fw-bold mb-0">Total Amount</h4>
+                                            <small class="text-muted">Inclusive of all taxes</small>
+                                        </div>
+                                        <h3 class="text-success fw-bold mb-0">₹@itemTotal.ToString("0.00")</h3>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center py-5">
+                                    <i class="bi bi-cart-x text-muted mb-3" style="font-size: 5rem; opacity: 0.2;"></i>
+                                    <h5 class="text-dark fw-bold">Your cart is empty</h5>
+                                    <p class="text-muted mb-4">Add some medicines to your cart to checkout.</p>
+                                    <a href="/Home/Index" class="btn btn-primary px-5 py-2 rounded-pill fw-bold">Start Shopping</a>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="prescription-sidebar-wrapper">
+                    <div class="card prescription-card">
+                        <div class="card-header">
+                            <h5 class="mb-0 text-white fw-bold"><i class="bi bi-file-earmark-medical me-2"></i>Upload Prescription</h5>
+                        </div>
+                        <div class="card-body p-4 bg-white">
+                            <form id="prescriptionForm">
+                                <div class="mb-4">
+                                    <label class="form-label small fw-bold text-uppercase text-muted">Upload Photo (JPG/PNG)</label>
+                                    @* Step 1: Restriction at the OS browser level *@
+                                    <input type="file" class="form-control" id="prescriptionFile" accept=".jpg,.jpeg,.png" required @(isCartEmpty ? "disabled" : "")>
+                                    <div class="form-text small">Only JPG or PNG images are allowed.</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold text-uppercase text-muted">Patient Name</label>
+                                    <input class="form-control" id="userCustomer" placeholder="As per prescription" required @(isCartEmpty ? "disabled" : "")>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold text-uppercase text-muted">Doctor's Name</label>
+                                    <input type="text" class="form-control" id="userDoctor" placeholder="Full name of doctor" required @(isCartEmpty ? "disabled" : "")>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label small fw-bold text-uppercase text-muted">Instructions</label>
+                                    <textarea class="form-control" id="notes" rows="2" placeholder="Ex: Call before delivery" @(isCartEmpty ? "disabled" : "")></textarea>
+                                </div>
+
+                                <div class="d-grid pb-2">
+                                    <button type="button" class="btn btn-success btn-lg fw-bold rounded-3 py-3" id="proceedBtn" @(isCartEmpty ? "disabled" : "")>
+                                        PROCEED TO PAY <i class="bi bi-arrow-right-short ms-1"></i>
+                                    </button>
+                                    <div class="progress upload-progress">
+                                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" style="width: 100%"></div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            const userId = sessionStorage.getItem("userId");
+            const apiBaseUrl = "https://localhost:7225/";
+            let itemToDelete = null;
+
+            toastr.options = { "closeButton": true, "progressBar": true, "positionClass": "toast-top-right", "timeOut": "3000" };
+
+            // --- Step 2: Instant validation when file is selected ---
+            $('#prescriptionFile').on('change', function () {
+                const file = this.files[0];
+                if (file) {
+                    const allowedExtensions = ['jpg', 'jpeg', 'png'];
+                    const fileExtension = file.name.split('.').pop().toLowerCase();
+
+                    if (!allowedExtensions.includes(fileExtension)) {
+                        toastr.error("Invalid file format. Please select a JPG or PNG image.");
+                        this.value = ''; // Clear the input immediately
+                    }
+                }
+            });
+
+            $('.update-qty').on('click', function () {
+                const btn = $(this);
+                const medId = btn.data('id');
+                const change = parseInt(btn.data('change'));
+                const currentQty = parseInt($(`#qty-${medId}`).text());
+                const totalStock = parseInt(btn.data('stock'));
+
+                if (change > 0 && (currentQty + change > totalStock)) {
+                    toastr.warning(`Limit reached! Only ${totalStock} available.`);
+                    return;
+                }
+
+                if (change < 0 && currentQty <= 1) {
+                    itemToDelete = medId;
+                    $('#deleteConfirmModal').modal('show');
+                    return;
+                }
+
+                btn.prop('disabled', true);
+                updateCart(medId, change);
+            });
+
+            $('#confirmDeleteBtn').on('click', function() {
+                if(itemToDelete) {
+                    removeItem(itemToDelete);
+                    $('#deleteConfirmModal').modal('hide');
+                }
+            });
+
+            function updateCart(medId, change) {
+                $.ajax({
+                    url: `${apiBaseUrl}api/cart/add?customerId=${userId}&medicineId=${medId}&quantity=${change}`,
+                    type: 'POST',
+                    success: function () { location.reload(); },
+                    error: function() { toastr.error("Update failed."); location.reload(); }
+                });
+            }
+
+            function removeItem(medId) {
+                $.ajax({
+                    url: `${apiBaseUrl}api/cart/remove?customerId=${userId}&medicineId=${medId}`,
+                    type: 'DELETE',
+                    success: function () {
+                        toastr.success("Item removed");
+                        setTimeout(() => location.reload(), 800);
+                    }
+                });
+            }
+
+            $('#proceedBtn').on('click', function () {
+                const isCartEmpty = $('#cartContainer').data('is-empty');
+                if (isCartEmpty) return;
+
+                const fileInput = $('#prescriptionFile')[0];
+                const file = fileInput.files[0];
+                const patientName = $('#userCustomer').val();
+                const doctor = $('#userDoctor').val();
+
+                // --- Step 3: Final Guard before submission ---
+                if (!file) {
+                    toastr.error("Please upload a prescription image.");
+                    return;
+                }
+
+                const allowedExtensions = ['jpg', 'jpeg', 'png'];
+                const fileExtension = file.name.split('.').pop().toLowerCase();
+
+                if (!allowedExtensions.includes(fileExtension)) {
+                    toastr.error("Only JPG and PNG files are allowed.");
+                    fileInput.value = "";
+                    return;
+                }
+
+                if (!doctor || !patientName) {
+                    toastr.error("Please fill in all prescription details.");
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append("CustomerId", userId);
+                formData.append("PatientName", patientName);
+                formData.append("DoctorName", doctor);
+                formData.append("Status", "Pending");
+                formData.append("ImageFile", file);
+
+                $(this).hide();
+                $('.upload-progress').fadeIn();
+
+                $.ajax({
+                    url: `${apiBaseUrl}api/Prescription/upload`,
+                    type: "POST",
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (response) {
+                        if (response && response.id) {
+                            sessionStorage.setItem("currentPrescriptionId", response.id);
+                            window.location.href = '/Prescription/timer';
+                        }
+                    },
+                    error: function () {
+                        $('.upload-progress').hide();
+                        $('#proceedBtn').show();
+                        toastr.error("Upload error. Try again.");
+                    }
+                });
+            });
+        });
+    </script>
+}
